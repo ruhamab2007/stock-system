@@ -1,0 +1,146 @@
+"use client";
+
+import { SaveButtonLabel } from "@/app/save-button-label";
+import { CModalBody, CModalFooter } from "@coreui/react";
+import { useRouter } from "next/navigation";
+import { startTransition, useActionState, useMemo, useState, useTransition } from "react";
+import { ClientSideRowModelModule, LocaleModule, type ColDef, type ICellRendererParams } from "ag-grid-community";
+import { AgGridReact } from "ag-grid-react";
+import { issuanceGridTheme } from "@/lib/material-issuance/grid-theme";
+import { saveOpeningBalance } from "./opening-actions";
+import { FormPopup } from "../../material-issuance/form-popup";
+
+type OpeningBalance = { year: number; amount: string };
+type OpeningRow = OpeningBalance & { duplicate: boolean };
+const money = new Intl.NumberFormat("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function OpeningBalanceForm({ year, years, entry, onClose }: {
+  year: number;
+  years: number[];
+  entry?: OpeningBalance;
+  onClose: () => void;
+}) {
+  const [result, action, pending] = useActionState(saveOpeningBalance, null);
+  return <><CModalBody><form id="opening-editor-form" method="post" onSubmit={(event) => {
+    event.preventDefault();
+    if (pending || result?.success) return;
+    const data = new FormData(event.currentTarget);
+    startTransition(() => action(data));
+  }}>
+    <fieldset disabled={pending || result?.success} className="catalog-modal-fields d-flex flex-column">
+      <input type="hidden" name="mode" value={entry ? "edit" : "add"} />
+      {result && <p className={`alert mb-0 alert-${result.success ? "success" : "danger"}`}
+        role={result.success ? "status" : "alert"}>{result.message}</p>}
+      <div className="material-field material-field-short">
+        <label className="form-label" htmlFor="opening-year">ปีงบประมาณ</label>
+        {entry ? <>
+          <input type="hidden" name="year" value={entry.year} />
+          <input className="form-control" id="opening-year" value={entry.year} readOnly />
+        </> : <select className="form-select" id="opening-year" name="year" defaultValue={year}>
+          {years.map((year) => <option key={year} value={year}>{year}</option>)}
+        </select>}
+      </div>
+      <div className="material-field material-field-short">
+        <label className="form-label" htmlFor="opening-amount">ยอดยกมาจากปีที่แล้ว</label>
+        <input className="form-control" id="opening-amount" name="amount" type="number" step="0.01"
+          min="0" max="999999999999.99" defaultValue={entry ? Number(entry.amount).toFixed(2) : ""} required />
+      </div>
+    </fieldset>
+  </form></CModalBody>
+    <CModalFooter>
+      <button type="button" className="btn btn-outline-secondary" onClick={onClose} disabled={pending}>
+        {result?.success ? "ปิด" : "ยกเลิก"}
+      </button>
+      {!result?.success && <button form="opening-editor-form" type="submit" className="btn btn-primary" disabled={pending}>
+        <SaveButtonLabel pending={pending} label="บันทึก" />
+      </button>}
+    </CModalFooter>
+  </>;
+}
+
+function EditBalance({ data, onEdit }: ICellRendererParams<OpeningRow> & { onEdit: (row: OpeningRow) => void }) {
+  return data && <button type="button" onClick={() => onEdit(data)} className="btn btn-sm btn-outline-primary"
+    aria-label={`แก้ไขยอดยกมาปี ${data.year}`}>แก้ไข</button>;
+}
+
+function DeleteBalance({ data }: ICellRendererParams<OpeningRow>) {
+  const [pending, startTransition] = useTransition();
+  if (!data) return null;
+  return <button type="button" className="btn btn-sm btn-outline-danger" disabled={pending}
+    aria-label={`ลบยอดยกมาปี ${data.year}`} onClick={() => {
+      if (!window.confirm(`ยืนยันการลบยอดยกมาปี ${data.year} หรือไม่?`)) return;
+      const form = new FormData();
+      form.set("year", String(data.year));
+      form.set("mode", "delete");
+      startTransition(async () => {
+        try {
+          const result = await saveOpeningBalance(null, form);
+          if (!result.success) window.alert(result.message);
+        } catch {
+          window.alert("ลบยอดยกมาไม่สำเร็จ กรุณาลองใหม่");
+        }
+      });
+    }}>ลบ</button>;
+}
+
+const actionColumn: ColDef<OpeningRow> = {
+  width: 100, sortable: false,
+  suppressKeyboardEvent: ({ event }) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return false;
+    if (target.matches("a, button")) return event.key === "Enter" || (target.matches("button") && event.key === " ");
+    if (event.key !== "Tab" || event.shiftKey) return false;
+    const action = target.querySelector<HTMLElement>("a, button:enabled");
+    action?.focus();
+    return Boolean(action);
+  },
+};
+const columns: ColDef<OpeningRow>[] = [
+  { colId: "balance", headerName: "ยอดยกมา (บาท)", flex: 1, minWidth: 170, sortable: false,
+    valueGetter: ({ data }) => data ? `ปี ${data.year} ยอดยกมา ${money.format(Number(data.amount))}` : "" },
+  { ...actionColumn, colId: "edit", headerName: "แก้ไข", cellRenderer: EditBalance },
+  { ...actionColumn, colId: "delete", headerName: "ลบ", cellRenderer: DeleteBalance },
+];
+const modules = [ClientSideRowModelModule, LocaleModule];
+const localeText = { noRowsToShow: "ไม่พบข้อมูลยอดยกมา" };
+const defaultColDef = { suppressMovable: true, suppressHeaderMenuButton: true };
+
+function OpeningBalanceGrid({ rows, onEdit }: { rows: OpeningRow[]; onEdit: (row: OpeningRow) => void }) {
+  const compact = rows.length <= 20;
+  const editableColumns = useMemo(() => columns.map((column) => column.colId === "edit"
+    ? { ...column, cellRendererParams: { onEdit } } : column), [onEdit]);
+  return <div style={compact ? undefined : { height: 470 }}>
+    <AgGridReact rowData={rows} columnDefs={editableColumns} defaultColDef={defaultColDef} modules={modules}
+      theme={issuanceGridTheme} localeText={localeText} domLayout={compact ? "autoHeight" : "normal"}
+      headerHeight={36} rowHeight={38} />
+  </div>;
+}
+
+export function OpeningBalanceList({ rows, year, years, initialEntry, legacyCloseHref }: {
+  rows: OpeningRow[];
+  year: number;
+  years: number[];
+  initialEntry?: OpeningRow;
+  legacyCloseHref?: string;
+}) {
+  const router = useRouter();
+  const [editor, setEditor] = useState<OpeningRow | "new" | null>(initialEntry ?? null);
+  const close = () => {
+    setEditor(null);
+    if (legacyCloseHref) router.replace(legacyCloseHref, { scroll: false });
+  };
+  return <>
+    <section className="x-grid" aria-labelledby="opening-list-heading">
+      <div className="x-grid-head material-section-heading flex-wrap gap-2">
+        <h2 id="opening-list-heading" className="h6 mb-0">ข้อมูลยอดยกมา</h2>
+        <button type="button" className="btn btn-sm btn-primary ms-auto" onClick={() => setEditor("new")}>เพิ่มยอดยกมา</button>
+      </div>
+      <OpeningBalanceGrid rows={rows} onEdit={setEditor} />
+    </section>
+    {editor && <FormPopup title={editor === "new" ? "บันทึกข้อมูลยอดยกมา" : "แก้ไขข้อมูลยอดยกมา"} onClose={close}>
+      {editor !== "new" && editor.duplicate
+        ? <CModalBody><p className="alert alert-warning mb-0" role="alert">พบยอดยกมาซ้ำในปีนี้ กรุณาตรวจสอบข้อมูล</p></CModalBody>
+        : <OpeningBalanceForm year={year} years={years} entry={editor === "new" ? undefined : editor} onClose={close} />}
+    </FormPopup>}
+  </>;
+}

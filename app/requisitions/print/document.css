@@ -1,0 +1,65 @@
+@page stock-document {
+  size: A4;
+  margin: 14mm;
+}
+
+.stock-print-paper {
+  box-sizing: border-box;
+  max-width: 210mm;
+  margin-inline: auto;
+}
+
+.stock-print-sheet {
+  background: white;
+  padding: clamp(12px, 4vw, 13mm);
+  border: 1px solid #dee2e6;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.stock-print-line {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  gap: 8px;
+  padding-block: 5px;
+  border-bottom: 1px solid #dce0e4;
+  break-inside: avoid;
+}
+
+.stock-print-issue-line {
+  grid-template-columns: 0.55fr 3.2fr 0.85fr 0.95fr 1fr;
+}
+
+.stock-print-line > :last-child,
+.stock-print-issue-line > :nth-child(n+3) {
+  text-align: end;
+}
+
+.stock-print-signatures {
+  break-inside: avoid;
+}
+
+@media print {
+  .stock-print-paper .stock-print-controls {
+    display: none !important;
+  }
+
+  .stock-print-paper {
+    page: stock-document;
+    max-width: none;
+    margin: 0;
+    color: #151515;
+    font-size: 11pt;
+  }
+
+  .stock-print-sheet {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    break-after: page;
+  }
+
+  .stock-print-sheet:last-child {
+    break-after: auto;
+  }
+}
