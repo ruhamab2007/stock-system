@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { signIn, type LoginState } from "./actions";
 
-export function LoginForm({ year }: { year: number }) {
+export function LoginForm() {
   const [state, action, pending] = useActionState<LoginState | null, FormData>(signIn, null);
   const [passwordVisible, setPasswordVisible] = useState(false);
 
@@ -25,11 +25,6 @@ export function LoginForm({ year }: { year: number }) {
             {passwordVisible ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
           </button>
         </div>
-      </div>
-      <div>
-        <label className="form-label" htmlFor="year">ปีงบประมาณ (พ.ศ.)</label>
-        <input id="year" name="year" className="form-control" inputMode="numeric"
-          defaultValue={state?.year || year} maxLength={4} pattern="(?:[0-9]{2}|25[0-9]{2})" required />
       </div>
       <button type="submit" className="btn btn-lg w-100 x-auth-submit" disabled={pending}>
         {pending ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}

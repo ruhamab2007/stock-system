@@ -1,14 +1,13 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { currentFiscalYear } from "@/lib/warehouse-account/fiscal-year";
 import { readWarehouseSession } from "@/lib/warehouse-account/session";
 import engineeringLogo from "../../public/engineering-psu.webp";
 import { LoginForm } from "./login-form";
 
 async function LoginContent() {
   if (await readWarehouseSession()) redirect("/requisitions");
-  return <LoginForm year={currentFiscalYear()} />;
+  return <LoginForm />;
 }
 
 export default function LoginPage() {
