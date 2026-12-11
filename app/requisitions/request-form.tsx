@@ -131,7 +131,7 @@ export function RequestForm({ draft, options, requesterId, date, year, unavailab
           {removalName ? <>ต้องการลบ “{removalName}” ออกจากใบขอเบิกหรือไม่?</> :
             "ต้องการลบแถวนี้ออกจากใบขอเบิกหรือไม่?"}
           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setPendingRemoval(null)}>ยกเลิกการลบ</button>
-          <button type="button" className="btn btn-sm btn-danger" disabled={saving || unavailable}
+          <button type="button" className="btn btn-sm btn-outline-danger" disabled={saving || unavailable}
             onClick={() => {
               setRows((items) => items.filter(({ id }) => id !== pendingRemoval));
               setPendingRemoval(null);

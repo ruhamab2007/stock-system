@@ -1,44 +1,81 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
-export function WarehouseNavigation({ sidebar, header, children }: {
-  sidebar: ReactNode;
+const mobileQuery = "(max-width: 991.98px)";
+
+type SidebarToggle = { expanded: boolean; toggle: () => void };
+const SidebarToggleContext = createContext<SidebarToggle | null>(null);
+
+/** Red Wyvern sidebar shell: `.sidebar.sidebar-fixed.x-sidebar` + `.wrapper.x-sidebar-shell` (layout-sidebar.html). */
+export function WarehouseNavigation({ brand, menu, header, children }: {
+  brand: ReactNode;
+  menu: ReactNode;
+  /** Server-rendered header; place `<WarehouseSidebarToggler />` inside it. */
   header: ReactNode;
   children: ReactNode;
 }) {
   const [desktopOpen, setDesktopOpen] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const toggle = () => {
+    if (window.matchMedia(mobileQuery).matches) setMobileOpen((open) => !open);
+    else setDesktopOpen((open) => !open);
+  };
+  const sidebarClass = ["sidebar sidebar-fixed x-sidebar d-print-none", mobileOpen && "show", !desktopOpen && "hide"]
+    .filter(Boolean).join(" ");
 
   return (
-    <div className="warehouse-navigation" data-desktop-open={desktopOpen} data-mobile-open={mobileOpen}>
-      <div className="warehouse-navigation-top">
-        <div className="warehouse-menu-controls">
-          <button type="button" className="btn warehouse-menu-desktop"
-            aria-label="เมนูหลัก" aria-controls="warehouse-menu" aria-expanded={desktopOpen}
-            onClick={() => setDesktopOpen((open) => !open)}>
-            <MenuIcon />
-          </button>
-          <button type="button" className="btn warehouse-menu-mobile"
-            aria-label="เมนูหลัก" aria-controls="warehouse-menu" aria-expanded={mobileOpen}
-            onClick={() => setMobileOpen((open) => !open)}>
-            <MenuIcon />
-          </button>
+    <SidebarToggleContext.Provider value={{ expanded: mobileOpen || desktopOpen, toggle }}>
+      <nav className={sidebarClass} id="warehouse-menu" aria-label="เมนูหลัก" onClick={(event) => {
+        if (event.target instanceof Element && event.target.closest("a[href]")) setMobileOpen(false);
+      }}>
+        <div className="sidebar-header">
+          {brand}
+          <button className="btn-close btn-close-white d-lg-none" type="button" aria-label="ปิดเมนู"
+            onClick={() => setMobileOpen(false)} />
         </div>
+        {menu}
+      </nav>
+      {mobileOpen && <div className="sidebar-backdrop fade show d-lg-none" onClick={() => setMobileOpen(false)} />}
+      <div className="wrapper d-flex flex-column min-vh-100 x-sidebar-shell">
         {header}
+        <div className="body flex-grow-1">{children}</div>
       </div>
-      <div className="warehouse-navigation-rail" id="warehouse-menu" onClick={(event) => {
-        if (event.target instanceof Element && event.target.closest("a")) setMobileOpen(false);
-      }}>{sidebar}</div>
-      {children}
-    </div>
+    </SidebarToggleContext.Provider>
   );
 }
 
-function MenuIcon() {
+/** Menu toggler for the sidebar shell header; must render inside `WarehouseNavigation`. */
+export function WarehouseSidebarToggler() {
+  const sidebar = useContext(SidebarToggleContext);
   return (
-    <svg aria-hidden="true" width="20" height="20" fill="currentColor">
-      <use href="/red-wyvern-ui-kit/icons/free.svg#cil-menu" />
-    </svg>
+    <button className="header-toggler" type="button" aria-label="เมนู" aria-controls="warehouse-menu"
+      aria-expanded={sidebar?.expanded ?? true} onClick={sidebar?.toggle}>
+      <svg className="icon" aria-hidden="true" fill="currentColor">
+        <use href="/red-wyvern-ui-kit/icons/free.svg#cil-menu" />
+      </svg>
+    </button>
+  );
+}
+
+/** CoreUI `.nav-group` (collapsible sidebar section). */
+export function WarehouseNavGroup({ label, icon, defaultOpen, children }: {
+  label: string;
+  icon: string;
+  defaultOpen: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <li className={open ? "nav-group show" : "nav-group"}>
+      <button type="button" className="nav-link nav-group-toggle w-100 border-0 bg-transparent"
+        aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+        <svg className="nav-icon" aria-hidden="true" fill="currentColor">
+          <use href={`/red-wyvern-ui-kit/icons/free.svg#cil-${icon}`} />
+        </svg>
+        {label}
+      </button>
+      <ul className="nav-group-items">{children}</ul>
+    </li>
   );
 }

@@ -36,10 +36,14 @@ Track issues and specs in GitHub Issues for `ruhamab2007/stock-system`. See `doc
 Use a single-context layout with `GLOSSARY.md` and `docs/adr/`. The legacy workflow is documented in `CONTEXT.md`. See `docs/agents/domain.md`.
 
 <!-- red-wyvern-ui-kit:start -->
-## UI — Red Wyvern UI Kit v0.5.0 (บังคับ)
+## UI — Red Wyvern UI Kit v0.6.0 (บังคับ)
 
 โปรเจคนี้ใช้ Theme และ Style จาก **Red Wyvern UI Kit** ที่ `node_modules/red-wyvern-ui-kit`
-ก่อนสร้างหรือแก้ UI ใดๆ ให้อ่าน `node_modules/red-wyvern-ui-kit/AGENTS.md` และทำตามกฎในนั้น
+**ก่อนสร้างหรือแก้ UI ใดๆ ต้องอ่าน `DESIGN.md` ที่ root ของโปรเจคนี้ให้ครบทั้งไฟล์** แล้วทำตามกฎและคัดลอกโครง markup จากไฟล์นั้น
+(token สี/ฟอนต์/มุมโค้ง, ลำดับโหลด assets, app shell, breadcrumb, AG Grid, Do's/Don'ts อยู่ในไฟล์นั้นครบ) · เอกสารเพิ่มเติม `node_modules/red-wyvern-ui-kit/docs/`, ตัวอย่างหน้าเต็ม `node_modules/red-wyvern-ui-kit/web/*.html`
+ห้ามแก้ `DESIGN.md` ในโปรเจคนี้ — `init` เขียนทับทุกครั้ง
+
+สรุปกฎหลัก:
 
 - ฟอนต์: **TH Sarabun** ในรูปแบบ `'Sarabun'` จาก `public/red-wyvern-ui-kit/css/font.css` (family เดียว เลือกน้ำหนักด้วย font-weight)
 - Component: **CoreUI 5** (`@coreui/coreui` / `@coreui/react`) + class `.x-*` จาก `kit.css`
