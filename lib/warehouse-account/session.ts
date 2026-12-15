@@ -1,7 +1,8 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import type { WarehouseAccount } from "./account";
+import { cache } from "react";
+import { readWarehouseIdentity, type WarehouseAccount } from "./account";
 
 const cookieName = "stock_session";
 const lifetimeSeconds = 8 * 60 * 60;
@@ -26,16 +27,19 @@ function openSession(token: string): WarehouseSession | null {
   return Number.isFinite(session.expiresAt) && session.expiresAt > Date.now() ? session : null;
 }
 
-export async function readWarehouseSession(): Promise<WarehouseSession | null> {
+export const readWarehouseSession = cache(async (): Promise<WarehouseSession | null> => {
   await connection();
   const token = (await cookies()).get(cookieName)?.value;
   if (!token) return null;
   try {
-    return openSession(token);
+    const session = openSession(token);
+    if (session?.authenticatedStaffId === undefined) return session;
+    const identity = await readWarehouseIdentity(session.staffId, session.authenticatedStaffId);
+    return identity ? { ...session, ...identity } : null;
   } catch {
     return null;
   }
-}
+});
 
 export async function startWarehouseSession(account: WarehouseAccount, fiscalYear: number): Promise<void> {
   const expiresAt = Date.now() + lifetimeSeconds * 1000;

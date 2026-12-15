@@ -6,8 +6,6 @@ import { readWarehouseAccess } from "@/lib/warehouse-account/access";
 
 export type CatalogResult = { success: boolean; message: string; entryId?: number };
 
-const bangkokDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" });
-
 function field(data: FormData, name: string): string {
   const value = data.get(name);
   return typeof value === "string" ? value.trim() : "";
@@ -91,17 +89,13 @@ export async function saveCatalogEntry(_previous: CatalogResult | null, data: Fo
       if (editing) {
         saved = await updateMaterial({ ...material, id });
       } else {
-        const quantity = field(data, "openingQuantity") || "0";
-        const { departmentId, fiscalYear, staffId } = access.session;
+        const quantity = field(data, "openingQuantity");
         if (!/^\d+(?:\.\d+)?$/.test(quantity) || quantity.length > 32) {
           return { success: false, message: "ตรวจสอบจำนวนเริ่มต้นแล้วลองบันทึกอีกครั้ง" };
         }
-        if (Number(quantity) > 0 && (!departmentId || departmentId === "0")) {
-          return { success: false, message: "บัญชีนี้ยังไม่มีหน่วยงานสำหรับบันทึกรับวัสดุ" };
-        }
         entryId = await createMaterial({
           ...material, requestId,
-          opening: { quantity, departmentId, fiscalYear: String(fiscalYear).slice(-2), staffId, date: bangkokDate.format(new Date()) },
+          opening: { quantity },
         });
         saved = entryId !== undefined;
       }
@@ -119,7 +113,6 @@ export async function saveCatalogEntry(_previous: CatalogResult | null, data: Fo
 
   revalidatePath("/materials");
   if (kind === "material" && entryId !== undefined) {
-    revalidatePath("/materials/receiving/history");
     revalidatePath("/materials/balance");
   }
   if (entryId !== undefined) {

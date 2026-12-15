@@ -1,6 +1,5 @@
-import type { RowDataPacket } from "mysql2/promise";
 import { createTransport } from "nodemailer";
-import { getStaffPool } from "./staff-database";
+import { stockRequest } from "../stock-api";
 
 export type NotificationResult = "accepted" | "no-address" | "unavailable" | "failed";
 
@@ -17,19 +16,14 @@ export async function notifyRequester(issuance: {
   documentNumber: string;
 }): Promise<NotificationResult> {
   try {
-    const pool = getStaffPool();
     const smtpUrl = process.env.STOCK_SMTP_URL;
     const sender = process.env.STOCK_MAIL_FROM;
-    if (!pool || !smtpUrl || !sender || !isSingleEmail(sender)) return "unavailable";
+    if (!smtpUrl || !sender || !isSingleEmail(sender)) return "unavailable";
 
     const smtp = new URL(smtpUrl);
     if (smtp.protocol !== "smtp:" && smtp.protocol !== "smtps:") return "unavailable";
 
-    const [rows] = await pool.execute<(RowDataPacket & { email: string | null })[]>(
-      "SELECT EMAIL AS email FROM STAFF_INFO WHERE STAFF_ID = ? LIMIT 1",
-      [issuance.requesterId],
-    );
-    const email = rows[0]?.email?.trim();
+    const email = (await stockRequest<string | null>("readRequesterEmail", [issuance.requesterId]))?.trim();
     if (!email || !isSingleEmail(email)) return "no-address";
 
     const secure = smtp.protocol === "smtps:";

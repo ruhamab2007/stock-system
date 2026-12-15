@@ -34,3 +34,10 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Stock service
+
+Set `STOCK_API_BASE_URL=http://localhost:3000/api/v1/stock` and the matching
+`STOCK_API_SECRET` in the Next.js server environment. Set `STOCK_SESSION_SECRET`
+there as before. Configure the warehouse and CENTRAL database credentials in
+ronaldo-service. Keep optional SMTP settings in Next.js.

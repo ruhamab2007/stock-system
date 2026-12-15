@@ -65,14 +65,14 @@ export function CatalogForm(props: CatalogFormProps) {
           <input className="form-control" id="catalog-unit" name="unit" maxLength={20} defaultValue={props.entry?.unit ?? ""} required />
         </div>
         <div className="material-field material-field-short">
-          <label className="form-label" htmlFor="catalog-stock">{entry ? "จำนวนที่มีในคลัง" : "จำนวนเริ่มต้น"}</label>
+          <label className="form-label" htmlFor="catalog-stock">{entry ? "จำนวนที่มีในคลัง" : "จำนวนเริ่มต้น *"}</label>
           {props.entry
             ? <input className="form-control catalog-readonly" id="catalog-stock" value={props.entry.stock ?? 0}
                 aria-describedby="catalog-stock-help" readOnly />
             : <input className="form-control" type="number" id="catalog-stock" name="openingQuantity"
-                min="0" step="any" defaultValue="0" aria-describedby="catalog-stock-help" />}
+                min="0" step="any" aria-describedby="catalog-stock-help" required />}
           <div className="form-text mt-0" id="catalog-stock-help">
-            {entry ? "เพิ่มยอดได้จากเมนูรับเข้าคลัง" : "ระบบจะสร้างรายการรับเข้าสำหรับจำนวนที่กรอก"}
+            {entry ? "เพิ่มยอดได้จากเมนูรับเข้าคลัง" : "กรอก 0 หากยังไม่มีวัสดุในคลัง ยอดนี้จะไม่สร้างรายการรับเข้า"}
           </div>
         </div>
         <div className="material-field material-field-short">
