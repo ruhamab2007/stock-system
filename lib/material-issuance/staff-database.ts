@@ -1,9 +1,10 @@
 import { createPool, type Pool } from "mysql2/promise";
+import { resolveDatabaseUrl } from "../database-url";
 
 let staffPool: Pool | undefined;
 
 export function getStaffPool(): Pool | undefined {
-  const uri = process.env.STAFF_DATABASE_URL;
+  const uri = resolveDatabaseUrl(process.env, "STAFF");
   if (!uri) return undefined;
 
   const ca = process.env.STAFF_DATABASE_TLS_CA;

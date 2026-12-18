@@ -20,6 +20,28 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## New machine checklist
+
+The same code runs on every machine; only DB user/password and secrets differ.
+
+1. `npm ci` (Node.js 24+).
+2. `cp .env.example .env.local`. Fill only:
+   - `STOCK_DATABASE_{USERNAME,PASSWORD}` (and `STAFF_DATABASE_{USERNAME,PASSWORD}` for the
+     read-only CENTRAL account). Keep the host-only `*_DATABASE_URL`; split parts need no URL-encoding.
+     A full `mysql://user:pass@host/db` URL also works.
+   - `RONALDO_IDENTITY_API_SECRET`: the same value as `IDENTITY_API_SECRET` in ronaldo-service.
+   - `STOCK_SESSION_SECRET`: at least 32 random characters.
+3. ronaldo-service must be running on `http://localhost:3000` (see its README checklist: it applies
+   its own migrations with `npm run prisma:repair:deploy`; this app has no migrations of its own).
+4. `npm run dev` serves this app on port 3000 by default; run it on 3001 with `npm run dev -- -p 3001`
+   (production: `npm run build` then `npm start -- -p 3001`).
+5. Sign in with `tester1` (staff 508, role user) or `tester2` (staff 1036, admin). Their passwords are the
+   `STOCK_TESTER1_PASSWORD` / `STOCK_TESTER2_PASSWORD` values in ronaldo-service's env (not in this app).
+   They work only when ronaldo runs with `NODE_ENV=development|test` and `IDENTITY_PROVIDER=central`,
+   and are always rejected in production.
+
+Tests: `node --test lib/**/*.test.mjs`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
