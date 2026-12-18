@@ -35,9 +35,9 @@ The same code runs on every machine; only DB user/password and secrets differ.
    its own migrations with `npm run prisma:repair:deploy`; this app has no migrations of its own).
 4. `npm run dev` serves this app on port 3000 by default; run it on 3001 with `npm run dev -- -p 3001`
    (production: `npm run build` then `npm start -- -p 3001`).
-5. Sign in with `tester1` (staff 508, role user) or `tester2` (staff 1036, admin). Their passwords are the
-   `STOCK_TESTER1_PASSWORD` / `STOCK_TESTER2_PASSWORD` values in ronaldo-service's env (not in this app).
-   They work only when ronaldo runs with `NODE_ENV=development|test` and `IDENTITY_PROVIDER=central`,
+5. Sign in with `tester1` (staff 508, role user) or `tester2` (staff 1036, admin). Their passwords are `tester1` / `tester2`
+   (`tester1/tester1`, `tester2/tester2`), built into ronaldo-service's code (no env var, not in this app).
+   They are enabled only when ronaldo runs with `NODE_ENV=development|test` and `IDENTITY_PROVIDER=central`,
    and are always rejected in production.
 
 Tests: `node --test lib/**/*.test.mjs`.
