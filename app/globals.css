@@ -98,6 +98,10 @@ body {
   padding-block: var(--x-sp-8);
 }
 
+.x-topnav-shell > .x-crumbs-row + .warehouse-content {
+  padding-top: var(--x-sp-6);
+}
+
 .x-sidebar .sidebar-header {
   justify-content: space-between;
 }
@@ -475,4 +479,18 @@ body {
   .material-form-actions > div {
     grid-column: 2;
   }
+}
+
+/* Admin shell: breadcrumb row and page share one gutter (24px, grows past 1440px)
+   so their left/right edges line up — same rule as the repair system's .x-content. */
+.warehouse-gutter {
+  width: 100%;
+  padding-inline: max(var(--x-gap), calc((100% - 1440px) / 2));
+}
+
+.warehouse-page-title {
+  margin-bottom: var(--x-sp-4);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.35;
 }

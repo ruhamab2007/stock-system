@@ -183,13 +183,14 @@ const defaults = { flex: 1, sortable: true, suppressMovable: true, suppressHeade
 const localeText = { noRowsToShow: "ไม่พบรายการ", loadingOoo: "กำลังโหลด…" };
 const defaultMaterialPageSize = 8;
 
-export function CatalogGrid({ rows, isCategory, lowStock = false, requestable = false, management = false, onEdit }: {
+export function CatalogGrid({ rows, isCategory, lowStock = false, requestable = false, management = false, onEdit, rowHeight }: {
   rows: CatalogRow[];
   isCategory: boolean;
   lowStock?: boolean;
   requestable?: boolean;
   management?: boolean | "companies" | "subdepartments";
   onEdit?: (id: number) => void;
+  rowHeight?: number;
 }) {
   const grid = useRef<AgGridReact<CatalogRow>>(null);
   const [page, setPage] = useState(1);
@@ -212,7 +213,7 @@ export function CatalogGrid({ rows, isCategory, lowStock = false, requestable = 
         pagination={materialList} paginationPageSize={pageSize} suppressPaginationPanel
         onPaginationChanged={materialList ? ({ api }) => setPage(api.paginationGetCurrentPage() + 1) : undefined}
         domLayout={compact ? "autoHeight" : "normal"} headerHeight={management ? 36 : undefined}
-        rowHeight={management && isCategory ? 38 : undefined}
+        rowHeight={rowHeight ?? (management && isCategory ? 38 : undefined)}
         modules={modules} defaultColDef={defaults} localeText={localeText} theme={issuanceGridTheme} />
     </div>
     {materialList &&

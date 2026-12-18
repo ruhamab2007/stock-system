@@ -116,40 +116,47 @@ async function MaterialsContent({ searchParams }: Pick<MaterialsPageProps, "sear
     .map((entry) => ({ ...entry, href: `${listHref}&edit=${entry.id}` }));
   const entry = catalog.categories.find(({ id }) => id === editId);
 
-  return <div className="d-grid gap-3">
-    <form key={listHref} action="/materials" method="get" className="card card-body material-search">
-      <input type="hidden" name="view" value="categories" />
-      <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
-        <label htmlFor="category-search">ชื่อประเภทวัสดุ</label>
-        <select id="category-search" name="category" className="form-select form-select-sm w-auto"
-          defaultValue={categoryFilter ?? ""}>
-          <option value="">ทุกประเภท</option>
-          {catalog.categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </select>
-        <button type="submit" className="btn btn-sm btn-outline-primary">ค้นหา</button>
-        {(categoryFilter !== undefined || query) && <Link href="/materials?view=categories"
-          className="btn btn-sm btn-outline-secondary">ล้างการค้นหา</Link>}
+  return <section className="x-page" aria-labelledby="catalog-list-heading">
+    <header className="x-page-head">
+      <div className="x-page-title">
+        <h1 id="catalog-list-heading">ประเภทวัสดุ</h1>
+        <p className="x-page-sub">
+          แสดงประเภทวัสดุทั้งหมดในคลัง ใช้จัดกลุ่มวัสดุเมื่อเพิ่มรายการวัสดุ รับเข้า และออกรายงาน
+          โปรดตรวจสอบชื่อและสถานะการใช้งานให้ถูกต้อง
+        </p>
       </div>
-    </form>
-    {editId !== undefined && !entry && <p role="alert" className="alert alert-warning mb-0">ไม่พบประเภทวัสดุที่ต้องการแก้ไข</p>}
-    {((create === "1" && editId === undefined) || entry) &&
-      <CatalogForm key={`category-${entry?.id ?? "new"}`} kind="category" entry={entry} cancelHref={listHref} />}
-    <section className="x-grid" aria-labelledby="catalog-list-heading">
-      <div className="x-grid-head material-section-heading flex-wrap gap-2">
-        <h2 id="catalog-list-heading" className="h6 mb-0">ข้อมูลประเภทวัสดุ</h2>
-        <Link href={`${listHref}&create=1`} scroll={false} className="btn btn-sm btn-primary ms-auto">
-          เพิ่มประเภทวัสดุ
-        </Link>
+    </header>
+    <div className="x-page-body d-grid gap-3">
+      {editId !== undefined && !entry && <p role="alert" className="alert alert-warning mb-0">ไม่พบประเภทวัสดุที่ต้องการแก้ไข</p>}
+      {((create === "1" && editId === undefined) || entry) &&
+        <CatalogForm key={`category-${entry?.id ?? "new"}`} kind="category" entry={entry} cancelHref={listHref} />}
+      <div className="d-flex flex-wrap align-items-center gap-2">
+        <Link href={`${listHref}&create=1`} scroll={false} className="btn btn-primary">เพิ่มประเภทวัสดุ</Link>
+        <form key={listHref} action="/materials" method="get" role="search" className="x-toolbar ms-auto">
+          <input type="hidden" name="view" value="categories" />
+          <label className="visually-hidden" htmlFor="category-search">ค้นหาประเภทวัสดุ</label>
+          <div className="x-search">
+            <svg className="icon icon-sm" aria-hidden="true" fill="currentColor">
+              <use href="/red-wyvern-ui-kit/icons/free.svg#cil-search" />
+            </svg>
+            <input id="category-search" name="q" type="search" className="form-control" maxLength={80}
+              defaultValue={query} placeholder="ค้นหาประเภทวัสดุ" />
+          </div>
+          {(categoryFilter !== undefined || query) && <Link href="/materials?view=categories"
+            className="btn btn-outline-secondary">ล้างการค้นหา</Link>}
+        </form>
       </div>
-      <CatalogGrid rows={rows} isCategory management />
-    </section>
-  </div>;
+      <div className="x-grid mb-0">
+        <CatalogGrid rows={rows} isCategory management rowHeight={52} />
+      </div>
+    </div>
+  </section>;
 }
 
 async function MaterialsScreen({ searchParams }: Pick<MaterialsPageProps, "searchParams">) {
   const [{ view }, access] = await Promise.all([searchParams, readWarehouseAccess()]);
   const showCategories = view === "categories" && access.status === "allowed" && access.session.role === "admin";
-  return <IssuanceShell active={showCategories ? "categories" : "materials"} allowMaterialList>
+  return <IssuanceShell active={showCategories ? "categories" : "materials"} allowMaterialList hideTitle={showCategories}>
       <MaterialsContent searchParams={searchParams} />
   </IssuanceShell>;
 }

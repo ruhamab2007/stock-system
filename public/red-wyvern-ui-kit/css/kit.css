@@ -64,17 +64,22 @@
    </div>
    ========================================================================= */
 .x-crumbs-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-width: 0; }
+/* Navbar-style row: full-width tinted (--x-surface-sunk) strip directly under the header, sibling BEFORE .body.
+   <div class="x-crumbs-row"><div class="container-xxl"><div class="x-crumbs-bar">…</div></div></div> */
+.x-crumbs-row { background-color: var(--x-surface-sunk); border-bottom: 1px solid var(--x-line); }
+.x-crumbs-row .x-crumbs-bar { min-height: calc(var(--x-crumbrow-h) + 10px); margin-bottom: 0; padding-block: 6px; }
+.x-crumbs-row + .body { padding-top: var(--x-sp-6); }
 .x-crumbs-back {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 34px; padding: 0 14px 0 10px; border-radius: 999px;
-  border: 1px solid var(--cui-primary); background: var(--cui-primary); color: #fff;
-  font-size: .875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+  height: 32px; padding: 0 14px 0 10px; border-radius: 999px;
+  border: 1px solid var(--cui-primary); background: var(--x-surface); color: var(--cui-primary);
+  font-size: .8125rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
   box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
   transition: background-color .15s, border-color .15s, color .15s;
 }
 .x-crumbs-back:hover {
-  background: color-mix(in srgb, var(--cui-primary) 85%, #000);
-  border-color: color-mix(in srgb, var(--cui-primary) 85%, #000); color: #fff;
+  background: color-mix(in srgb, var(--cui-primary) 8%, #fff);
+  border-color: var(--cui-primary); color: var(--cui-primary);
 }
 .x-crumbs-back:focus-visible { outline: 2px solid var(--cui-primary); outline-offset: 2px; }
 .x-crumbs-back .icon { flex: none; }
@@ -407,3 +412,19 @@ a.x-crumb:hover { color: var(--cui-primary); text-decoration: underline; }
 .x-appbar .x-account-name { color: var(--x-ink); }
 .x-appbar .x-account-dept { color: var(--x-ink-soft); opacity: 1; }
 .x-appbar .btn-outline-danger { display: inline-flex; align-items: center; gap: 4px; }
+
+/* ---------- Page frame: หัวหน้า (h1 + คำอธิบาย + action) อยู่ในการ์ดเดียวกับเนื้อหา ---------- */
+.x-page { background: #fff; border: 1px solid var(--x-line); border-radius: 12px; box-shadow: var(--x-shadow); margin-bottom: 24px; min-width: 0; }
+.x-page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; padding: 20px 24px 16px; }
+.x-page-head:not(:last-child) { border-bottom: 1px solid var(--x-line); }
+.x-page-title { min-width: 0; }
+.x-page-head h1 { margin: 0; font-size: 1.375rem; font-weight: 700; line-height: 1.35; color: var(--x-ink); }
+.x-page-sub { margin: 4px 0 0; font-size: .95rem; color: var(--x-ink-soft); }
+.x-page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.x-page-body { padding: 20px 24px 24px; }
+.x-page-body > .x-grid { box-shadow: none; }
+@media (max-width: 575.98px) {
+  .x-page-head { padding: 16px 16px 12px; }
+  .x-page-head h1 { font-size: 1.2rem; }
+  .x-page-body { padding: 16px; }
+}

@@ -16,13 +16,19 @@ function Icon({ name }: { name: string }) {
   );
 }
 
-export function PageCrumbs({ trail }: { trail: Crumb[] }) {
+/** Navbar-style breadcrumb row (kit `.x-crumbs-row`); render as the sibling right before the content area. */
+export function PageCrumbs({ trail, isHome = false, containerClassName = "container-xxl" }: {
+  trail: Crumb[];
+  /** The system's real first page: no back button, home icon on the crumb. */
+  isHome?: boolean;
+  containerClassName?: string;
+}) {
   const router = useRouter();
-  const isHome = trail.length === 1;
+  const showBack = !isHome && trail.length > 1;
 
   return (
-    <div className="x-crumbs-bar">
-      {!isHome && <>
+    <div className="x-crumbs-row"><div className={containerClassName}><div className="x-crumbs-bar">
+      {showBack && <>
         <button type="button" className="x-crumbs-back" aria-label="ย้อนกลับ"
           onClick={() => (window.history.length > 1 ? router.back() : router.push(HOME_HREF))}>
           <Icon name="arrow-left" />ย้อนกลับ
@@ -33,7 +39,7 @@ export function PageCrumbs({ trail }: { trail: Crumb[] }) {
         <ol className="x-crumbs">
           {trail.map((crumb, index) => {
             const last = index === trail.length - 1;
-            const icon = index === 0 ? <Icon name="home" /> : null;
+            const icon = index === 0 && isHome ? <Icon name="home" /> : null;
             return (
               <Fragment key={`${index}-${crumb.label}`}>
                 {index > 0 && <li className="x-crumb-sep" aria-hidden="true">›</li>}
@@ -47,6 +53,6 @@ export function PageCrumbs({ trail }: { trail: Crumb[] }) {
           })}
         </ol>
       </nav>
-    </div>
+    </div></div></div>
   );
 }

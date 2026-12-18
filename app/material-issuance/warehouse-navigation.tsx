@@ -8,11 +8,13 @@ type SidebarToggle = { expanded: boolean; toggle: () => void };
 const SidebarToggleContext = createContext<SidebarToggle | null>(null);
 
 /** Red Wyvern sidebar shell: `.sidebar.sidebar-fixed.x-sidebar` + `.wrapper.x-sidebar-shell` (layout-sidebar.html). */
-export function WarehouseNavigation({ brand, menu, header, children }: {
+export function WarehouseNavigation({ brand, menu, header, crumbs, children }: {
   brand: ReactNode;
   menu: ReactNode;
   /** Server-rendered header; place `<WarehouseSidebarToggler />` inside it. */
   header: ReactNode;
+  /** Navbar-style breadcrumb row, rendered between the header and `.body`. */
+  crumbs?: ReactNode;
   children: ReactNode;
 }) {
   const [desktopOpen, setDesktopOpen] = useState(true);
@@ -39,6 +41,7 @@ export function WarehouseNavigation({ brand, menu, header, children }: {
       {mobileOpen && <div className="sidebar-backdrop fade show d-lg-none" onClick={() => setMobileOpen(false)} />}
       <div className="wrapper d-flex flex-column min-vh-100 x-sidebar-shell">
         {header}
+        {crumbs}
         <div className="body flex-grow-1">{children}</div>
       </div>
     </SidebarToggleContext.Provider>

@@ -39,9 +39,9 @@ const adminMenu: MenuGroup[] = [
 const userMenu = ["requests", "materials"] as const;
 
 function crumbTrail(active: ActivePage, title: string | undefined, isAdmin: boolean): Crumb[] {
-  const home: Crumb = { label: pages.requests.label, href: pages.requests.href };
+  // The system has no real home page, so trails start at the menu group / page itself.
   const current = pages[active];
-  const trail: Crumb[] = active === "requests" ? [] : [home];
+  const trail: Crumb[] = [];
   const group = isAdmin ? adminMenu.find(({ items }) => items.includes(active))?.label : undefined;
   if (group) trail.push({ label: group });
   if (title && title !== current.label) trail.push({ label: current.label, href: current.href }, { label: title });
@@ -49,11 +49,12 @@ function crumbTrail(active: ActivePage, title: string | undefined, isAdmin: bool
   return trail;
 }
 
-export async function IssuanceShell({ active, children, title, allowMaterialList = false }: {
+export async function IssuanceShell({ active, children, title, allowMaterialList = false, hideTitle = false }: {
   active: ActivePage;
   children: ReactNode;
   title?: string;
   allowMaterialList?: boolean;
+  hideTitle?: boolean;
 }) {
   const access = await readWarehouseAccess();
   if (access.status === "signed-out") redirect("/login");
@@ -63,8 +64,8 @@ export async function IssuanceShell({ active, children, title, allowMaterialList
     return (
       <div className="x-topnav-shell min-vh-100">
         <WarehouseHeader session={access.status === "allowed" ? access.session : undefined} />
+        <PageCrumbs trail={[{ label: pages.requests.label, href: pages.requests.href }, { label: "เข้าใช้งานไม่ได้" }]} />
         <main className="container-xxl warehouse-content">
-          <PageCrumbs trail={[{ label: pages.requests.label, href: pages.requests.href }, { label: "เข้าใช้งานไม่ได้" }]} />
           <div className="card">
             <div className="card-body">
               <h1 className="h4 mb-1">เข้าใช้งานหน้านี้ไม่ได้</h1>
@@ -76,21 +77,21 @@ export async function IssuanceShell({ active, children, title, allowMaterialList
       </div>
     );
   }
-  return <ShellContent active={active} session={access.session} title={title}>{children}</ShellContent>;
+  return <ShellContent active={active} session={access.session} title={title} hideTitle={hideTitle}>{children}</ShellContent>;
 }
 
-function ShellContent({ active, session, title, children }: {
+function ShellContent({ active, session, title, hideTitle, children }: {
   active: ActivePage;
   session: WarehouseSession;
   children: ReactNode;
   title?: string;
+  hideTitle?: boolean;
 }) {
   const isAdmin = session.role === "admin";
   const current: MenuItem = pages[active];
-  const heading = <>
-    <PageCrumbs trail={crumbTrail(active, title, isAdmin)} />
-    <h1 className="h4 mb-3">{title ?? current.title ?? current.label}</h1>
-  </>;
+  const trail = crumbTrail(active, title, isAdmin);
+  const isHome = active === "requests" && trail.length === 1;
+  const heading = !hideTitle && <h1 className="warehouse-page-title">{title ?? current.title ?? current.label}</h1>;
   if (!isAdmin) return <div className="x-topnav-shell min-vh-100">
     <WarehouseHeader session={session} navigation={<ul className="header-nav x-topnav-menu" aria-label="เมนูหลัก">
       {userMenu.map((key) => <li className="nav-item" key={key}>
@@ -100,6 +101,7 @@ function ShellContent({ active, session, title, children }: {
         </Link>
       </li>)}
     </ul>} />
+    <PageCrumbs trail={trail} isHome={isHome} />
     <main className="container-xxl warehouse-content">{heading}{children}</main>
   </div>;
   return (
@@ -109,6 +111,7 @@ function ShellContent({ active, session, title, children }: {
         <span className="x-bar-brand-name">ระบบคลังวัสดุ</span>
       </Link>}
       header={<WarehouseHeader session={session} sidebarToggler={<WarehouseSidebarToggler />} />}
+      crumbs={<PageCrumbs trail={trail} isHome={isHome} containerClassName="warehouse-gutter" />}
       menu={<ul className="sidebar-nav">
         {adminMenu.map(({ label, collapsible, icon, items }) => {
           const links = items.map((key) => (
@@ -136,7 +139,7 @@ function ShellContent({ active, session, title, children }: {
         })}
       </ul>}
     >
-      <main className="container-fluid px-3 px-lg-4 warehouse-content">
+      <main className="warehouse-gutter warehouse-content">
         {heading}
         {children}
       </main>
