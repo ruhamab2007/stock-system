@@ -1,4 +1,4 @@
-/* Request detail page: summary card (document no., subject, status) + meta grid. Colors come from the kit tokens only. */
+/* Request detail page: summary card (document no., materials, status) + meta grid. Colors come from the kit tokens only. */
 
 .request-doc-no {
   color: var(--cui-primary);
@@ -7,7 +7,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.request-subject {
+.request-materials {
   overflow-wrap: anywhere;
 }
 

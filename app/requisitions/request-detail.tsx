@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { materialsLine } from "@/lib/requisitions/material-summary";
 import { readRequestDraft } from "@/lib/requisitions/read-requests";
 import { statusLabels } from "@/lib/requisitions/status";
 import { readTrackedRequest, type RequestHistoryScope } from "@/lib/requisitions/track-requests";
@@ -76,13 +77,12 @@ export async function RequestDetail({ id, history, listHref }: { id: number; his
         <div className="d-flex flex-wrap align-items-start justify-content-between gap-3">
           <div className="min-w-0">
             <div className="request-doc-no">ใบขอเบิก {header.number}/{header.year}</div>
-            <h3 className="h4 mb-0 request-subject">{header.subject || "—"}</h3>
+            <h3 className="h4 mb-0 request-materials">{materialsLine(lines.map((line) => line.name)) || "—"}</h3>
           </div>
           <StatusPill tone={statusTones[header.status] ?? "neutral"} label={statusLabel} />
         </div>
         <dl className="request-meta">
           <MetaItem icon="calendar" label="วันที่ขอเบิก" value={formatRequestDateTime(header.date)} />
-          <MetaItem icon="building" label="หน่วยงานย่อย" value={header.department} />
           <MetaItem icon="user" label="รหัสผู้ขอเบิก" value={header.requester} />
           <MetaItem icon="notes" label="หมายเหตุ" value={header.remarks} wide />
         </dl>

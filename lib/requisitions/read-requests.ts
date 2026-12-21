@@ -7,9 +7,8 @@ export const restrictedDepartments = ["210", "215", "220", "225", "230", "235", 
 export type RequestOption = { id: number; name: string };
 type StaffOption = { id: string; name: string; department: string };
 type MaterialOption = RequestOption & { stock: number; threshold: number | null; unit: string | null };
-export type DraftSummary = { id: number; number: string; year: string; subject: string };
-export type RequestDraft = DraftSummary & {
-  date: string; requester: string; subdepartment: number; remarks: string; revision: number;
+export type RequestDraft = {
+  id: number; number: string; year: string; date: string; subdepartment: number; remarks: string; revision: number;
   lines: { materialId: number; quantity: number; name: string | null }[];
 };
 
@@ -55,8 +54,7 @@ export async function readRequestDraft(id: number, session: WarehouseSession): P
   const pool = getStockPool();
   const [headers] = await pool.execute<(RowDataPacket & Omit<RequestDraft, "lines">)[]>(
     `SELECT b.beg_id AS id, b.beg_no AS number, b.bg_year AS year, b.beg_date AS date,
-      b.beg_staff AS requester, CAST(b.subdept_id AS UNSIGNED) AS subdepartment, b.detail AS subject,
-      b.remark AS remarks, b.request_revision AS revision
+      CAST(b.subdept_id AS UNSIGNED) AS subdepartment, b.remark AS remarks, b.request_revision AS revision
      FROM beg_pasadu b LEFT JOIN sub_dept s ON s.subdept_id = b.subdept_id
      WHERE b.beg_id = ? AND b.beg_staff = ? AND b.status = 'N'
        AND (1 = ? OR (s.dept_id = ? AND s.dept_id NOT IN ('','0')))

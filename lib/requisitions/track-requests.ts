@@ -5,11 +5,11 @@ import { readRequestMaterialNames } from "./material-names";
 import { groups, openStatuses, type RequestGroup, type RequestStatus } from "./status";
 
 type TrackedRequest = {
-  id: number; number: string; year: string; date: string; subject: string; remarks: string;
-  department: string | null; requester: string; status: RequestStatus; revision: number;
+  id: number; number: string; year: string; date: string; remarks: string;
+  requester: string; status: RequestStatus; revision: number;
 };
 const columns = `b.beg_id AS id, b.beg_no AS number, b.bg_year AS year, b.beg_date AS date,
-  b.detail AS subject, b.remark AS remarks, s.subdept_name AS department, b.beg_staff AS requester,
+  b.remark AS remarks, b.beg_staff AS requester,
   b.status, b.request_revision AS revision`;
 const base = "FROM beg_pasadu b LEFT JOIN sub_dept s ON s.subdept_id = b.subdept_id";
 const departmentScope = "(s.dept_id = ? AND s.dept_id NOT IN ('','0'))";
