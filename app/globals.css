@@ -274,8 +274,29 @@ body {
 }
 
 .material-combo .dropdown-item {
+  padding-block: 0.5rem;
   white-space: normal;
   cursor: pointer;
+}
+
+.material-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.material-option-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.material-option-stock {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  white-space: nowrap;
+  text-align: end;
+  opacity: 0.75;
 }
 
 

@@ -118,12 +118,10 @@ function AddMaterialModal({ materials, taken, onAdd, onClose }: {
               className={`dropdown-item${material.id === active?.id ? " active" : ""}`}
               onMouseDown={(event) => event.preventDefault()} onClick={() => choose(material)}
               onMouseMove={() => setActiveIndex(matches.indexOf(material))}>
-              <span className="d-flex align-items-start gap-2">
-                <Icon name="basket" className="flex-shrink-0 mt-1" />
-                <span className="min-w-0">
-                  <span className="d-block">{material.name}</span>
-                  <small className="d-block opacity-75">รหัส {material.id} · คงเหลือ {material.stock} {material.unit ?? ""}</small>
-                </span>
+              <span className="material-option">
+                <Icon name="basket" className="flex-shrink-0" />
+                <span className="material-option-name">{material.name}</span>
+                <small className="material-option-stock">คงเหลือ {material.stock} {material.unit ?? ""}</small>
               </span>
             </li>)}
             {available.length > matches.length && !term && <li role="presentation" className="dropdown-item-text form-text">
