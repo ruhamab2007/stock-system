@@ -6,20 +6,9 @@ import { readWarehouseAccess } from "@/lib/warehouse-account/access";
 import { IssuanceShell } from "../material-issuance/issuance-shell";
 import { CatalogForm } from "./catalog-form";
 import { CatalogGrid } from "./catalog-grid";
+import { GridSearch } from "./grid-search";
 
 type MaterialsPageProps = PageProps<"/materials">;
-
-function CatalogSearch({ query }: { query: string }) {
-  return <form method="get" action="/materials" className="d-flex flex-wrap align-items-end justify-content-end gap-2">
-    <div>
-      <label className="visually-hidden" htmlFor="catalog-search">ค้นหาด้วยรหัสหรือชื่อ</label>
-      <input className="form-control" id="catalog-search" name="q" maxLength={80} defaultValue={query}
-        placeholder="ค้นหาด้วยรหัสหรือชื่อ" />
-    </div>
-    <button className="btn btn-outline-primary" type="submit">ค้นหา</button>
-    {query && <Link href="/materials" className="btn btn-outline-secondary">ล้างการค้นหา</Link>}
-  </form>;
-}
 
 function filterEntries<T extends { id: number; name: string }>(entries: T[], query: string) {
   const match = query.toLocaleLowerCase("th-TH");
@@ -27,26 +16,14 @@ function filterEntries<T extends { id: number; name: string }>(entries: T[], que
     String(entry.id).includes(match));
 }
 
-function MaterialSearch({ categories, category, query }: {
-  categories: Category[];
-  category?: number;
-  query: string;
-}) {
-  return <form action="/materials" method="get" className="card card-body material-search">
-    <div className="d-flex flex-wrap align-items-center justify-content-end gap-2">
-      <label htmlFor="material-category">ประเภท</label>
-      <select id="material-category" name="category" className="form-select form-select-sm w-auto"
-        defaultValue={category ?? ""}>
-        <option value="">ทุกประเภท</option>
-        {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-      </select>
-      <label htmlFor="material-query">ชื่อหรือรหัสวัสดุ</label>
-      <input id="material-query" name="q" className="form-control form-control-sm w-auto"
-        maxLength={80} defaultValue={query} />
-      <button type="submit" className="btn btn-sm btn-outline-primary">ค้นหา</button>
-      {(category !== undefined || query) && <Link href="/materials" className="btn btn-sm btn-outline-secondary">ล้างการค้นหา</Link>}
-    </div>
-  </form>;
+function CategorySelect({ categories, category }: { categories: Category[]; category?: number }) {
+  return <>
+    <label className="visually-hidden" htmlFor="material-category">ประเภทวัสดุ</label>
+    <select id="material-category" name="category" className="form-select w-auto mw-100" defaultValue={category ?? ""}>
+      <option value="">ทุกประเภท</option>
+      {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+    </select>
+  </>;
 }
 
 async function RequestableMaterials({ departmentId, query }: { departmentId: string; query: string }) {
@@ -54,11 +31,11 @@ async function RequestableMaterials({ departmentId, query }: { departmentId: str
   if (!materials) return <p role="alert" className="alert alert-danger">โหลดรายการวัสดุไม่สำเร็จ กรุณาลองใหม่</p>;
 
   const rows = filterEntries(materials, query);
-  return <div className="d-grid gap-3">
-    <CatalogSearch query={query} />
-    {rows.length ? <CatalogGrid rows={rows} isCategory={false} requestable /> :
-      <p role="status" className="alert alert-info mb-0">ไม่พบรายการวัสดุ</p>}
-  </div>;
+  return <section className="x-grid" aria-label="รายการวัสดุ">
+    <GridSearch action="/materials" id="catalog-search" label="ค้นหาด้วยรหัสหรือชื่อ" placeholder="ค้นหาด้วยรหัสหรือชื่อวัสดุ"
+      query={query} clearHref={query ? "/materials" : undefined} />
+    <CatalogGrid rows={rows} isCategory={false} requestable bare emptyMessage="ไม่พบรายการวัสดุ" />
+  </section>;
 }
 
 async function MaterialsContent({ searchParams }: Pick<MaterialsPageProps, "searchParams">) {
@@ -94,19 +71,17 @@ async function MaterialsContent({ searchParams }: Pick<MaterialsPageProps, "sear
       .map((entry) => ({ ...entry, href: `${listHref}&edit=${entry.id}` }));
 
     return <div className="d-grid gap-3">
-      <MaterialSearch key={listHref} categories={catalog.categories} category={categoryFilter} query={query} />
       {editId !== undefined && !material && <p role="alert" className="alert alert-warning mb-0">ไม่พบวัสดุที่ต้องการแก้ไข</p>}
       {((create === "1" && editId === undefined) || material) &&
         <CatalogForm key={material?.id ?? "new"} kind="material" entry={material}
           categories={catalog.categories} cancelHref={listHref} />}
-      <section className="x-grid" aria-labelledby="catalog-list-heading">
-        <div className="x-grid-head material-section-heading flex-wrap gap-2">
-          <h2 id="catalog-list-heading" className="h6 mb-0">ข้อมูลวัสดุ</h2>
-          <Link href={`${listHref}&create=1`} scroll={false} className="btn btn-sm btn-primary ms-auto">
-            เพิ่มวัสดุ
-          </Link>
-        </div>
-        <CatalogGrid rows={rows} isCategory={false} management />
+      <section className="x-grid" aria-label="ข้อมูลวัสดุ">
+        <GridSearch key={listHref} action="/materials" id="material-query" label="ชื่อหรือรหัสวัสดุ" placeholder="ค้นหาด้วยรหัสหรือชื่อวัสดุ"
+          query={query} clearHref={categoryFilter !== undefined || query ? "/materials" : undefined}
+          filters={<CategorySelect categories={catalog.categories} category={categoryFilter} />}>
+          <Link href={`${listHref}&create=1`} scroll={false} className="btn btn-primary">+ เพิ่มวัสดุ</Link>
+        </GridSearch>
+        <CatalogGrid rows={rows} isCategory={false} management bare emptyMessage="ไม่พบรายการวัสดุ" />
       </section>
     </div>;
   }
@@ -130,25 +105,14 @@ async function MaterialsContent({ searchParams }: Pick<MaterialsPageProps, "sear
       {editId !== undefined && !entry && <p role="alert" className="alert alert-warning mb-0">ไม่พบประเภทวัสดุที่ต้องการแก้ไข</p>}
       {((create === "1" && editId === undefined) || entry) &&
         <CatalogForm key={`category-${entry?.id ?? "new"}`} kind="category" entry={entry} cancelHref={listHref} />}
-      <div className="d-flex flex-wrap align-items-center gap-2">
-        <Link href={`${listHref}&create=1`} scroll={false} className="btn btn-primary">เพิ่มประเภทวัสดุ</Link>
-        <form key={listHref} action="/materials" method="get" role="search" className="x-toolbar ms-auto">
-          <input type="hidden" name="view" value="categories" />
-          <label className="visually-hidden" htmlFor="category-search">ค้นหาประเภทวัสดุ</label>
-          <div className="x-search">
-            <svg className="icon icon-sm" aria-hidden="true" fill="currentColor">
-              <use href="/red-wyvern-ui-kit/icons/free.svg#cil-search" />
-            </svg>
-            <input id="category-search" name="q" type="search" className="form-control" maxLength={80}
-              defaultValue={query} placeholder="ค้นหาประเภทวัสดุ" />
-          </div>
-          {(categoryFilter !== undefined || query) && <Link href="/materials?view=categories"
-            className="btn btn-outline-secondary">ล้างการค้นหา</Link>}
-        </form>
-      </div>
-      <div className="x-grid mb-0">
-        <CatalogGrid rows={rows} isCategory management rowHeight={52} />
-      </div>
+      <section className="x-grid" aria-label="ประเภทวัสดุ">
+        <GridSearch key={listHref} action="/materials" hidden={{ view: "categories" }} id="category-search"
+          label="ค้นหาประเภทวัสดุ" placeholder="ค้นหาประเภทวัสดุ" query={query}
+          clearHref={categoryFilter !== undefined || query ? "/materials?view=categories" : undefined}>
+          <Link href={`${listHref}&create=1`} scroll={false} className="btn btn-primary">+ เพิ่มประเภทวัสดุ</Link>
+        </GridSearch>
+        <CatalogGrid rows={rows} isCategory management bare emptyMessage="ไม่พบประเภทวัสดุ" />
+      </section>
     </div>
   </section>;
 }

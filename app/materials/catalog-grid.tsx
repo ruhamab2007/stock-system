@@ -32,22 +32,14 @@ function EntryLink({ data }: ICellRendererParams<CatalogRow>) {
   return data.href ? <Link className="fw-semibold" href={data.href}>{data.name}</Link> : data.name;
 }
 
-function EditCatalogEntry({ data, onEdit }: ICellRendererParams<CatalogRow> & { onEdit?: (id: number) => void }) {
-  if (data && onEdit) {
-    return <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onEdit(data.id)}
-      aria-label={`แก้ไข ${data.name}`}>แก้ไข</button>;
-  }
-  return data?.href ? <Link className="btn btn-sm btn-outline-primary" href={data.href}
-    aria-label={`แก้ไข ${data.name}`}>แก้ไข</Link> : null;
-}
+type ActionParams = ICellRendererParams<CatalogRow> & {
+  onEdit?: (id: number) => void;
+  entity?: string;
+  remove?: (id: number) => Promise<CatalogResult>;
+};
 
-function DeleteCatalogButton({ data, entity, remove }: ICellRendererParams<CatalogRow> & {
-  entity: string;
-  remove: (id: number) => Promise<CatalogResult>;
-}) {
+function DeleteCatalogButton({ data, entity, remove }: { data: CatalogRow; entity: string; remove: (id: number) => Promise<CatalogResult> }) {
   const [pending, startTransition] = useTransition();
-  if (!data) return null;
-
   return <button type="button" className="btn btn-sm btn-outline-danger" disabled={pending}
     aria-label={`ลบ ${data.name}`} onClick={() => {
       if (!window.confirm(`ยืนยันการลบ${entity} “${data.name}” (รหัส ${data.id}) หรือไม่?`)) return;
@@ -60,6 +52,20 @@ function DeleteCatalogButton({ data, entity, remove }: ICellRendererParams<Catal
         }
       });
     }}>{pending ? "กำลังลบ…" : "ลบ"}</button>;
+}
+
+/** Edit (+ delete when supported) share one action column, like the details button on the requisition grid. */
+function CatalogActions({ data, onEdit, entity, remove }: ActionParams) {
+  if (!data) return null;
+  const edit = onEdit
+    ? <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => onEdit(data.id)}
+      aria-label={`แก้ไข ${data.name}`}>แก้ไข</button>
+    : data.href ? <Link className="btn btn-sm btn-outline-primary" href={data.href}
+      aria-label={`แก้ไข ${data.name}`}>แก้ไข</Link> : null;
+  return <div className="d-flex align-items-center gap-2 h-100">
+    {edit}
+    {remove && entity && <DeleteCatalogButton data={data} entity={entity} remove={remove} />}
+  </div>;
 }
 
 const firstColumns: ColDef<CatalogRow>[] = [
@@ -128,31 +134,25 @@ const requestableColumns = [
   stockColumn,
   stockStatusColumn,
 ] satisfies ColDef<CatalogRow>[];
-const editColumn: ColDef<CatalogRow> = {
-    colId: "edit", headerName: "แก้ไข", width: 100, flex: 0, sortable: false,
-    cellRenderer: EditCatalogEntry,
-    suppressKeyboardEvent: ({ event }) => {
-      const control = event.target instanceof HTMLElement ? event.target.querySelector<HTMLElement>("a, button") : null;
-      if (event.key === "Tab" && !event.shiftKey && control) {
-        control.focus();
-        return true;
-      }
-      if (event.target instanceof HTMLButtonElement) return event.key === "Enter" || event.key === " ";
-      return event.key === "Enter" && event.target instanceof HTMLAnchorElement;
-    },
-};
-const deleteColumn: ColDef<CatalogRow> = {
-  colId: "delete", headerName: "ลบ", width: 110, flex: 0, sortable: false,
-  cellRenderer: DeleteCatalogButton,
+const controlSelector = "a[href], button:enabled";
+const actionColumn: ColDef<CatalogRow> = {
+  colId: "actions", headerName: "", width: 170, flex: 0, minWidth: 120, sortable: false,
+  cellRenderer: CatalogActions,
   suppressKeyboardEvent: ({ event }) => {
-    if (event.target instanceof HTMLButtonElement) return event.key === "Enter" || event.key === " ";
-    if (event.key !== "Tab" || event.shiftKey || !(event.target instanceof HTMLElement)) return false;
-    const button = event.target.querySelector("button:enabled");
-    if (!(button instanceof HTMLButtonElement)) return false;
-    button.focus();
-    return true;
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return false;
+    const controls = [...(target.closest(".ag-cell")?.querySelectorAll<HTMLElement>(controlSelector) ?? [])];
+    if (event.key === "Enter" || event.key === " ") return target !== target.closest(".ag-cell") && controls.includes(target);
+    if (event.key !== "Tab" || !controls.length) return false;
+    const index = controls.indexOf(target);
+    if (index === -1) { // focus is on the cell itself
+      (event.shiftKey ? controls[controls.length - 1] : controls[0]).focus();
+      return true;
+    }
+    return event.shiftKey ? index > 0 : index < controls.length - 1;
   },
 };
+const deleteParams = (entity: string, remove: (id: number) => Promise<CatalogResult>) => ({ entity, remove });
 const managementColumns: ColDef<CatalogRow>[] = [
   { field: "id", headerName: "รหัส", width: 85, flex: 0 },
   { field: "name", headerName: "ชื่อวัสดุ", flex: 3, minWidth: 180 },
@@ -160,13 +160,12 @@ const managementColumns: ColDef<CatalogRow>[] = [
   stockColumn,
   stockStatusColumn,
   { ...activeColumn, width: 130, flex: 0 },
-  editColumn,
-  { ...deleteColumn, cellRendererParams: { entity: "วัสดุ", remove: removeMaterial } },
+  { ...actionColumn, cellRendererParams: deleteParams("วัสดุ", removeMaterial) },
 ];
 const categoryManagementColumns: ColDef<CatalogRow>[] = [
   { field: "name", headerName: "ชื่อประเภท", minWidth: 150 },
   { ...activeColumn, width: 130, flex: 0 },
-  editColumn,
+  actionColumn,
 ];
 const companyManagementColumns: ColDef<CatalogRow>[] = [
   { ...categoryManagementColumns[0], headerName: "ชื่อบริษัท" },
@@ -175,22 +174,26 @@ const companyManagementColumns: ColDef<CatalogRow>[] = [
 const subdepartmentManagementColumns: ColDef<CatalogRow>[] = [
   { field: "name", headerName: "หน่วยงานย่อย", minWidth: 170 },
   { field: "department", headerName: "หน่วยงานหลัก", minWidth: 170 },
-  { ...deleteColumn, cellRendererParams: { entity: "หน่วยงานย่อย", remove: removeSubdepartment } },
-  editColumn,
+  { ...actionColumn, cellRendererParams: deleteParams("หน่วยงานย่อย", removeSubdepartment) },
 ];
 const modules = [ClientSideRowModelModule, CellStyleModule, LocaleModule, PaginationModule];
-const defaults = { flex: 1, sortable: true, suppressMovable: true, suppressHeaderMenuButton: true };
+const defaults = { flex: 1, sortable: false, suppressMovable: true, suppressHeaderMenuButton: true };
 const localeText = { noRowsToShow: "ไม่พบรายการ", loadingOoo: "กำลังโหลด…" };
 const defaultMaterialPageSize = 8;
 
-export function CatalogGrid({ rows, isCategory, lowStock = false, requestable = false, management = false, onEdit, rowHeight }: {
+const headerHeight = 46;
+const rowHeight = 64;
+
+export function CatalogGrid({ rows, isCategory, lowStock = false, requestable = false, management = false, bare = false, onEdit, emptyMessage }: {
   rows: CatalogRow[];
   isCategory: boolean;
   lowStock?: boolean;
   requestable?: boolean;
   management?: boolean | "companies" | "subdepartments";
+  /** The caller already wraps the grid in its own `.x-grid` card. */
+  bare?: boolean;
   onEdit?: (id: number) => void;
-  rowHeight?: number;
+  emptyMessage?: string;
 }) {
   const grid = useRef<AgGridReact<CatalogRow>>(null);
   const [page, setPage] = useState(1);
@@ -199,31 +202,29 @@ export function CatalogGrid({ rows, isCategory, lowStock = false, requestable = 
     if (management !== "companies" && management !== "subdepartments") return undefined;
     const base = management === "companies" ? companyManagementColumns : subdepartmentManagementColumns;
     return base.map((column) => (
-      column.colId === "edit" ? { ...column, cellRendererParams: { onEdit } } : column
+      column.colId === "actions" ? { ...column, cellRendererParams: { ...column.cellRendererParams, onEdit } } : column
     ));
   }, [management, onEdit]);
   const columns = partyColumns ?? (management ? (isCategory ? categoryManagementColumns : managementColumns)
     : requestable ? requestableColumns : lowStock ? alertColumns : isCategory ? categoryColumns : materialColumns);
-  const materialList = requestable || (management === true && !isCategory);
-  const compact = materialList || (management && rows.length <= (isCategory ? 20 : 8));
-  // The pager footer must sit inside the white `.x-grid` card, otherwise it shows the page canvas colour.
+  // Same shape as the requisition grid: auto-height rows, external pager inside the white `.x-grid` card.
+  const paged = !lowStock;
   const content = <>
-    <div className={management || materialList ? undefined : "x-grid"}
-      style={compact ? undefined : { height: 470 }}>
+    <div className={rows.length ? undefined : "tracking-grid-empty"} style={paged ? undefined : { height: 470 }}>
       <AgGridReact ref={grid} rowData={rows} columnDefs={columns}
-        pagination={materialList} paginationPageSize={pageSize} suppressPaginationPanel
-        onPaginationChanged={materialList ? ({ api }) => setPage(api.paginationGetCurrentPage() + 1) : undefined}
-        domLayout={compact ? "autoHeight" : "normal"} headerHeight={management ? 36 : undefined}
-        rowHeight={rowHeight ?? (management && isCategory ? 38 : undefined)}
-        modules={modules} defaultColDef={defaults} localeText={localeText} theme={issuanceGridTheme} />
+        pagination={paged} paginationPageSize={pageSize} suppressPaginationPanel
+        onPaginationChanged={paged ? ({ api }) => setPage(api.paginationGetCurrentPage() + 1) : undefined}
+        domLayout={paged ? "autoHeight" : "normal"} headerHeight={headerHeight} rowHeight={rowHeight}
+        modules={modules} defaultColDef={defaults} theme={issuanceGridTheme}
+        localeText={{ ...localeText, ...(emptyMessage ? { noRowsToShow: emptyMessage } : {}) }} />
     </div>
-    {materialList &&
-      <GridPager ariaLabel="หน้ารายการวัสดุ" page={page} pageSize={pageSize} total={rows.length}
+    {paged &&
+      <GridPager ariaLabel="หน้ารายการ" page={page} pageSize={pageSize} total={rows.length}
         onPage={(number) => grid.current?.api.paginationGoToPage(number - 1)}
         onPageSize={(size) => {
           grid.current?.api.paginationGoToFirstPage();
           setPageSize(size);
         }} />}
   </>;
-  return materialList && !management ? <div className="x-grid mb-0">{content}</div> : content;
+  return management || bare ? content : <div className="x-grid mb-0">{content}</div>;
 }

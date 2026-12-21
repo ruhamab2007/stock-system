@@ -39,19 +39,17 @@ async function CompaniesContent({ query, selected, editId, creating }: {
   const initiallyCreating = creating && editId === undefined;
 
   return <div className="d-grid gap-3">
-    <form key={list} method="get" action={path} className="card card-body material-search">
-      <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
-        <label htmlFor="company-search">ชื่อบริษัท</label>
-        <select id="company-search" name="company" defaultValue={company?.id ?? ""} className="form-select form-select-sm w-auto">
+    {editId !== undefined && !supplier && <p role="alert" className="alert alert-warning mb-0">ไม่พบบริษัทที่ต้องการแก้ไข</p>}
+    <PartyList key={`${list}|${editId ?? ""}|${initiallyCreating}`}
+      toolbar={<form key={list} method="get" action={path} role="search" className="d-flex flex-wrap align-items-center gap-2">
+        <label className="visually-hidden" htmlFor="company-search">ชื่อบริษัท</label>
+        <select id="company-search" name="company" defaultValue={company?.id ?? ""} className="form-select w-auto mw-100">
           <option value="">ทุกบริษัท</option>
           {entries.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
-        <button type="submit" className="btn btn-sm btn-outline-primary">ค้นหา</button>
-        {(company || query) && <Link href={path} className="btn btn-sm btn-outline-secondary">ล้างการค้นหา</Link>}
-      </div>
-    </form>
-    {editId !== undefined && !supplier && <p role="alert" className="alert alert-warning mb-0">ไม่พบบริษัทที่ต้องการแก้ไข</p>}
-    <PartyList key={`${list}|${editId ?? ""}|${initiallyCreating}`}
+        <button type="submit" className="btn btn-outline-secondary">ค้นหา</button>
+        {(company || query) && <Link href={path} className="btn btn-outline-secondary">ล้างการค้นหา</Link>}
+      </form>}
       kind="supplier" rows={rows} fields={supplierFields} initialEntry={supplier ? { ...supplier } : undefined}
       initiallyCreating={initiallyCreating} legacyCloseHref={initiallyCreating || supplier ? list : undefined} />
   </div>;
@@ -91,22 +89,18 @@ async function PartnersContent({ searchParams }: Pick<Page, "searchParams">) {
   const rows = (matches ?? entries).filter(({ id }) => !filtered || filtered.id === id);
 
   return <div className="d-grid gap-3">
-    <form key={list} method="get" action={path} className="card card-body material-search">
-      <input type="hidden" name="view" value="subdepartments" />
-      <div className="d-flex flex-wrap align-items-center justify-content-center gap-2">
-        <label htmlFor="subdepartment-search">ชื่อหน่วยงานย่อย</label>
-        <select id="subdepartment-search" name="subdepartment" defaultValue={filtered?.id ?? ""}
-          className="form-select form-select-sm w-auto">
+    {editId !== undefined && !subdepartment && <p role="alert" className="alert alert-warning mb-0">ไม่พบรายการที่ต้องการแก้ไข</p>}
+    <PartyList key={`${list}|${editId ?? ""}`} kind="subdepartment" rows={rows}
+      toolbar={<form key={list} method="get" action={path} role="search" className="d-flex flex-wrap align-items-center gap-2">
+        <input type="hidden" name="view" value="subdepartments" />
+        <label className="visually-hidden" htmlFor="subdepartment-search">ชื่อหน่วยงานย่อย</label>
+        <select id="subdepartment-search" name="subdepartment" defaultValue={filtered?.id ?? ""} className="form-select w-auto mw-100">
           <option value="">ทุกหน่วยงานย่อย</option>
           {entries.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
         </select>
-        <button type="submit" className="btn btn-sm btn-outline-primary">ค้นหา</button>
-        {(filtered || query) && <Link href={`${path}?view=subdepartments`}
-          className="btn btn-sm btn-outline-secondary">ล้างการค้นหา</Link>}
-      </div>
-    </form>
-    {editId !== undefined && !subdepartment && <p role="alert" className="alert alert-warning mb-0">ไม่พบรายการที่ต้องการแก้ไข</p>}
-    <PartyList key={`${list}|${editId ?? ""}`} kind="subdepartment" rows={rows}
+        <button type="submit" className="btn btn-outline-secondary">ค้นหา</button>
+        {(filtered || query) && <Link href={`${path}?view=subdepartments`} className="btn btn-outline-secondary">ล้างการค้นหา</Link>}
+      </form>}
       departments={departments} initialEntry={subdepartment ? { ...subdepartment } : undefined}
       initiallyCreating={false} legacyCloseHref={subdepartment ? list : undefined} />
   </div>;

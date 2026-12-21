@@ -2,7 +2,7 @@
 
 import { CModal, CModalBody, CModalFooter, CModalHeader } from "@coreui/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import type { Department, PartySummary, Subdepartment, Supplier, supplierFields } from "@/lib/material-catalog/stock-parties";
 import { CatalogGrid } from "../catalog-grid";
 import { loadStockParty } from "./actions";
@@ -16,6 +16,8 @@ type Editor =
 
 type PartyListProps = {
   rows: PartySummary[];
+  /** Server-rendered filter form shown at the start of the grid head. */
+  toolbar?: ReactNode;
   initiallyCreating: boolean;
   legacyCloseHref?: string;
 } & (
@@ -24,7 +26,7 @@ type PartyListProps = {
 );
 
 export function PartyList(props: PartyListProps) {
-  const { rows, kind, initialEntry, initiallyCreating, legacyCloseHref } = props;
+  const { rows, toolbar, kind, initialEntry, initiallyCreating, legacyCloseHref } = props;
   const isCompany = kind === "supplier";
   const label = isCompany ? "บริษัท" : "หน่วยงานย่อย";
   const router = useRouter();
@@ -58,13 +60,14 @@ export function PartyList(props: PartyListProps) {
 
   const entry = editor?.status === "edit" ? editor.entry : undefined;
   return <>
-    <section className="x-grid" aria-labelledby="party-list-heading">
-      <div className="x-grid-head material-section-heading flex-wrap gap-2">
-        <h2 id="party-list-heading" className="h6 mb-0">ข้อมูล{label}</h2>
-        <button type="button" className="btn btn-sm btn-primary ms-auto"
-          onClick={() => setEditor({ status: "create" })}>เพิ่ม{label}</button>
+    <section className="x-grid" aria-label={`ข้อมูล${label}`}>
+      <div className="x-grid-head px-3 py-3 d-flex flex-wrap gap-2 align-items-start">
+        <div className="d-flex flex-wrap align-items-center gap-2 flex-grow-1">{toolbar}</div>
+        <button type="button" className="btn btn-primary"
+          onClick={() => setEditor({ status: "create" })}>+ เพิ่ม{label}</button>
       </div>
-      <CatalogGrid rows={rows} isCategory management={isCompany ? "companies" : "subdepartments"} onEdit={editParty} />
+      <CatalogGrid rows={rows} isCategory management={isCompany ? "companies" : "subdepartments"} onEdit={editParty}
+        emptyMessage={`ไม่พบ${label}`} />
     </section>
     {editor && <CModal visible alignment="center" size={isCompany ? "lg" : undefined} scrollable onClose={close}
       className="catalog-modal" aria-labelledby="party-heading">
