@@ -1,5 +1,6 @@
 ﻿import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageSpinner } from "../../page-spinner";
 
 async function TrackingRedirect({ searchParams }: PageProps<"/requisitions/tracking">) {
   const previous = await searchParams;
@@ -12,7 +13,7 @@ async function TrackingRedirect({ searchParams }: PageProps<"/requisitions/track
 }
 
 export default function TrackingPage(props: PageProps<"/requisitions/tracking">) {
-  return <Suspense fallback={<p role="status">กำลังเปิดใบขอเบิก…</p>}>
+  return <Suspense fallback={<PageSpinner label="กำลังเปิดใบขอเบิก" />}>
     <TrackingRedirect {...props} />
   </Suspense>;
 }

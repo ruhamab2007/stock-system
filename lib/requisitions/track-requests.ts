@@ -25,7 +25,7 @@ function historyScope(session: WarehouseSession, history: RequestHistoryScope) {
   return { condition: departmentScope, parameters: [session.departmentId] };
 }
 
-export async function listRequestHistory(session: WarehouseSession, history: RequestHistoryScope, query: string, requestedPage: number, pageSize: number, group?: RequestGroup, year?: string, issuedMaterial?: number) {
+export async function listRequestHistory(session: WarehouseSession, history: RequestHistoryScope, query: string, requestedPage: number, pageSize: number, group: RequestGroup, year?: string, issuedMaterial?: number) {
   const { condition, parameters } = historyScope(session, history);
   const term = `%${query.replace(/[!%_]/g, "!$&")}%`;
   const materialFilter = issuedMaterial === undefined ? "" : ` AND b.status = 'F'
@@ -57,21 +57,18 @@ export async function listRequestHistory(session: WarehouseSession, history: Req
   const countFor = (included: readonly string[]) => counts.reduce((total, row) =>
     total + (included.includes(row.status) ? Number(row.total) : 0), 0);
   const totals = {
-    all: counts.reduce((total, row) => total + Number(row.total), 0),
-    new: countFor(groups.new.statuses),
-    working: countFor(groups.working.statuses),
-    closed: countFor(groups.closed.statuses),
+    open: countFor(groups.open.statuses),
+    done: countFor(groups.done.statuses),
   };
-  const activeGroup = group && (session.role === "admin" || totals[group] > 0) ? group : undefined;
-  const statuses = activeGroup ? groups[activeGroup].statuses : [];
-  const statusFilter = statuses.length ? ` AND b.status IN (${statuses.map(() => "?").join(",")})` : "";
-  const total = totals[activeGroup ?? "all"];
-  const page = Math.min(group === activeGroup ? requestedPage : 1, Math.max(1, Math.ceil(total / pageSize)));
+  const statuses = groups[group].statuses;
+  const statusFilter = ` AND b.status IN (${statuses.map(() => "?").join(",")})`;
+  const total = totals[group];
+  const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / pageSize)));
   const [rows] = await pool.execute<(RowDataPacket & TrackedRequest)[]>(
     `SELECT ${columns} ${filter}${statusFilter} ORDER BY b.beg_date DESC, b.beg_id DESC LIMIT ? OFFSET ?`,
     [...bindings, ...statuses, pageSize, (page - 1) * pageSize],
   );
-  return { rows, total, page, totals, years, issuedMaterials, activeGroup };
+  return { rows, total, page, totals, years, issuedMaterials };
 }
 
 export async function readTrackedRequest(id: number, session: WarehouseSession, history: RequestHistoryScope = "visible") {

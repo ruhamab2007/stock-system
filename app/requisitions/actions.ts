@@ -62,7 +62,10 @@ export async function submitRequisition(_state: RequestState | null, data: FormD
     switch (result.status) {
       case "saved":
         // Let the open editor show its result before refreshing a request transferred to another requester.
-        if (!id || requester === access.session.staffId) revalidatePath("/requisitions");
+        if (!id || requester === access.session.staffId) {
+          revalidatePath("/requisitions");
+          revalidatePath("/requisitions/[id]", "page");
+        }
         return { id: result.id, number: `${result.number}/${result.year}`, message: "บันทึกใบขอเบิกสำเร็จ" };
       case "denied":
         return { message: "ไม่พบใบขอเบิกที่คุณมีสิทธิ์แก้ไข" };

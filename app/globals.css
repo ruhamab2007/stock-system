@@ -494,3 +494,7 @@ body {
   font-weight: 700;
   line-height: 1.35;
 }
+
+.page-spinner {
+  min-height: 60vh;
+}

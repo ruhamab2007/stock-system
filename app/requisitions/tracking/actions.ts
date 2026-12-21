@@ -21,6 +21,7 @@ export async function updateRequestStatus(_state: { message: string; success: bo
     const result = await changeRequestStatus(Number(id), Number(revision), status);
     if (result === "saved") {
       revalidatePath("/requisitions");
+      revalidatePath("/requisitions/[id]", "page");
       revalidatePath("/material-issuance");
       return { success: true, message: "บันทึกสถานะสำเร็จ" };
     }

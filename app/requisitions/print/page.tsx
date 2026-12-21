@@ -48,7 +48,7 @@ async function PrintableContent({ searchParams }: Pick<Page, "searchParams">) {
 
   return <>
     <div className={`d-flex flex-wrap justify-content-between gap-2 my-3 stock-print-controls`}>
-      <Link className="btn btn-outline-secondary" href={`/requisitions?id=${header.id}`}>กลับไปดูใบขอเบิก</Link>
+      <Link className="btn btn-outline-secondary" href={`/requisitions/${header.id}`}>กลับไปดูใบขอเบิก</Link>
       <PrintButton />
     </div>
     {sheets.map((sheet, page) => <article className="stock-print-sheet" key={page} aria-label={`เอกสารหน้า ${page + 1}`}>

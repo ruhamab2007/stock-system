@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { PageSpinner } from "../../page-spinner";
 
 type HistoryPageProps = PageProps<"/material-issuance/history">;
 
@@ -15,7 +16,7 @@ async function HistoryRedirect({ searchParams }: HistoryPageProps) {
 }
 
 export default function HistoryPage(props: HistoryPageProps) {
-  return <Suspense fallback={<p role="status">กำลังเปิดรายการใบขอเบิก…</p>}>
+  return <Suspense fallback={<PageSpinner label="กำลังเปิดรายการใบขอเบิก" />}>
     <HistoryRedirect {...props} />
   </Suspense>;
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import { SaveButtonLabel } from "@/app/save-button-label";
-import { CModalBody, CModalFooter } from "@coreui/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import type { readRequestOptions, RequestDraft } from "@/lib/requisitions/read-requests";
 import { submitRequisition, type RequestState } from "./actions";
 import { RequestLinesGrid } from "./request-lines-grid";
-import { FormPopup } from "../material-issuance/form-popup";
+import { PageSpinner } from "../page-spinner";
 
 type Options = Awaited<ReturnType<typeof readRequestOptions>>;
 type Props = { draft?: RequestDraft; options: Options; requesterId: string; date: string; year: string; unavailable: boolean; closeHref: string };
@@ -62,19 +62,20 @@ export function RequestForm({ draft, options, requesterId, date, year, unavailab
     startTransition(() => dispatch(data));
   }
 
-  const close = () => {
-    router.replace(closeHref, { scroll: false });
-    if (state?.id) router.refresh();
-  };
-  const title = draft ? "แก้ไขใบขอเบิกวัสดุ" : "สร้างใบขอเบิกวัสดุ";
-  if (state?.id) return <FormPopup title={title} size="xl" onClose={close}>
-    <CModalBody><p className="alert alert-success mb-0" role="status">{state.message} · เลขที่ใบ {state.number}</p></CModalBody>
-    <CModalFooter><button type="button" className="btn btn-primary" onClick={close}>ปิด</button></CModalFooter>
-  </FormPopup>;
+  const savedId = state?.id;
+  useEffect(() => {
+    if (!savedId) return;
+    router.replace(closeHref);
+    router.refresh();
+  }, [savedId, closeHref, router]);
+  if (savedId) return <div className="card"><div className="card-body">
+    <p className="alert alert-success" role="status">{state?.message} · เลขที่ใบ {state?.number}</p>
+    <PageSpinner label="กำลังกลับไปรายการใบขอเบิก" />
+  </div></div>;
 
   return (
-    <FormPopup title={title} size="xl" onClose={close} dismissible={!saving}>
-      <CModalBody>
+    <div className="card">
+      <div className="card-body">
         <form id="request-details-form" method="post" onSubmit={(event) => {
           event.preventDefault();
           saveWithRows(new FormData(event.currentTarget));
@@ -173,14 +174,15 @@ export function RequestForm({ draft, options, requesterId, date, year, unavailab
             };
           })} controls={{ materials: options.materials, change: changeRow, remove: setPendingRemoval }} />}
         </section>
-      </CModalBody>
-      <CModalFooter>
-        <button type="button" className="btn btn-outline-secondary" disabled={saving} onClick={close}>ปิด</button>
+      </div>
+      <div className="card-footer d-flex flex-wrap justify-content-end gap-2">
+        <Link href={closeHref} className={`btn btn-outline-secondary${saving ? " disabled" : ""}`}
+          aria-disabled={saving || undefined} tabIndex={saving ? -1 : undefined}>ยกเลิก</Link>
         <button type="submit" form="request-details-form" className="btn btn-primary"
           disabled={saving || unavailable || rows.length === 0 || Boolean(rowToRemove)}>
           <SaveButtonLabel pending={saving} label={draft ? "บันทึกการเปลี่ยนแปลง" : "บันทึกใบขอเบิก"} />
         </button>
-      </CModalFooter>
-    </FormPopup>
+      </div>
+    </div>
   );
 }

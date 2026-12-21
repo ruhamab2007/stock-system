@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ClientSideRowModelModule, LocaleModule, type ColDef, type GetRowIdParams, type ICellRendererParams, type SuppressKeyboardEventParams } from "ag-grid-community";
+import { useRouter } from "next/navigation";
+import { useMemo } from "react";
+import { ClientSideRowModelModule, LocaleModule, type ColDef, type GetRowIdParams, type ICellRendererParams, type RowClickedEvent, type SuppressKeyboardEventParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { issuanceGridTheme } from "@/lib/material-issuance/grid-theme";
 import { statusLabels, type RequestStatus } from "@/lib/requisitions/status";
@@ -40,7 +42,7 @@ function SubjectCell({ data }: ICellRendererParams<TrackingGridRow>) {
 
 function DetailsCell({ data }: ICellRendererParams<TrackingGridRow>) {
   return data?.href && <div className="d-flex align-items-center h-100">
-    <Link href={data.href} prefetch={false} scroll={false} aria-haspopup="dialog"
+    <Link href={data.href} prefetch={false}
       aria-label={`ดูรายละเอียดใบขอเบิก ${data.reference}`} className="btn btn-sm btn-outline-primary">
       ดูรายละเอียด
     </Link>
@@ -59,32 +61,42 @@ function focusCellLink({ event }: SuppressKeyboardEventParams<TrackingGridRow>) 
 const baseColumns: ColDef<TrackingGridRow>[] = [
   { field: "reference", headerName: "เลขที่ขอเบิก", minWidth: 125 },
   { field: "subject", headerName: "เรื่อง / หน่วยงาน", minWidth: 180, flex: 3, cellRenderer: SubjectCell },
-  { field: "requester", headerName: "ผู้ขอเบิก", minWidth: 115 },
 ];
+const requesterColumn: ColDef<TrackingGridRow> = { field: "requester", headerName: "ผู้ขอเบิก", minWidth: 115 };
 const statusColumn: ColDef<TrackingGridRow> = {
   field: "status", headerName: "สถานะ", minWidth: 155, cellRenderer: StatusCell,
 };
 const trailingColumns: ColDef<TrackingGridRow>[] = [
-  { field: "date", headerName: "วันที่ขอเบิก", minWidth: 115 },
+  { field: "date", headerName: "วันที่ขอเบิก", minWidth: 150 },
   { colId: "details", headerName: "", minWidth: 125, cellRenderer: DetailsCell, suppressKeyboardEvent: focusCellLink },
 ];
-const columns = [...baseColumns, statusColumn, ...trailingColumns];
 const defaults = { flex: 1, sortable: false, suppressMovable: true, suppressHeaderMenuButton: true };
 const headerHeight = 46;
 const rowHeight = 64;
 const modules = [ClientSideRowModelModule, LocaleModule];
 const localeText = { noRowsToShow: "ไม่มีรายการ" };
 const getRowId = ({ data }: GetRowIdParams<TrackingGridRow>) => String(data.id);
+const getRowClass = ({ data }: { data?: TrackingGridRow }) => data?.href ? "x-row-link" : undefined;
 
-export function TrackingGrid({ rows, emptyMessage }: {
+export function TrackingGrid({ rows, emptyMessage, showRequester = false }: {
   rows: TrackingGridRow[];
   emptyMessage?: string;
+  showRequester?: boolean;
 }) {
+  const router = useRouter();
+  const columns = useMemo(() => showRequester
+    ? [...baseColumns, requesterColumn, statusColumn, ...trailingColumns]
+    : [...baseColumns, statusColumn, ...trailingColumns], [showRequester]);
+  const openRow = ({ data, event }: RowClickedEvent<TrackingGridRow>) => {
+    if (data?.href && !(event?.target instanceof Element && event.target.closest("a"))) router.push(data.href);
+  };
+
   return (
       <div className={rows.length ? undefined : "tracking-grid-empty"}>
         <AgGridReact rowData={rows} getRowId={getRowId} columnDefs={columns} defaultColDef={defaults}
           modules={modules} theme={issuanceGridTheme} localeText={emptyMessage ? { noRowsToShow: emptyMessage } : localeText}
-          headerHeight={headerHeight} rowHeight={rowHeight} domLayout="autoHeight" />
+          headerHeight={headerHeight} rowHeight={rowHeight} domLayout="autoHeight"
+          getRowClass={getRowClass} onRowClicked={openRow} />
       </div>
   );
 }
