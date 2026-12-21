@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { ClientSideRowModelModule, LocaleModule, type ColDef, type GetRowIdParams, type ICellRendererParams, type RowClickedEvent, type SuppressKeyboardEventParams } from "ag-grid-community";
+import { ClientSideRowModelModule, LocaleModule, RowStyleModule, type ColDef, type GetRowIdParams, type ICellRendererParams, type RowClickedEvent, type SuppressKeyboardEventParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { issuanceGridTheme } from "@/lib/material-issuance/grid-theme";
 import { statusLabels, type RequestStatus } from "@/lib/requisitions/status";
@@ -73,7 +73,7 @@ const trailingColumns: ColDef<TrackingGridRow>[] = [
 const defaults = { flex: 1, sortable: false, suppressMovable: true, suppressHeaderMenuButton: true };
 const headerHeight = 46;
 const rowHeight = 64;
-const modules = [ClientSideRowModelModule, LocaleModule];
+const modules = [ClientSideRowModelModule, LocaleModule, RowStyleModule];
 const localeText = { noRowsToShow: "ไม่มีรายการ" };
 const getRowId = ({ data }: GetRowIdParams<TrackingGridRow>) => String(data.id);
 const getRowClass = ({ data }: { data?: TrackingGridRow }) => data?.href ? "x-row-link" : undefined;

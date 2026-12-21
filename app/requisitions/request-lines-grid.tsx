@@ -1,6 +1,6 @@
 "use client";
 
-import { ClientSideRowModelModule, LocaleModule, type ColDef, type GetRowIdParams, type ICellRendererParams } from "ag-grid-community";
+import { CellStyleModule, ClientSideRowModelModule, LocaleModule, type ColDef, type GetRowIdParams, type ICellRendererParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { issuanceGridTheme } from "@/lib/material-issuance/grid-theme";
 
@@ -59,7 +59,7 @@ const defaults: ColDef<RequestLineRow> = {
     return event.key !== "Tab" && event.target.matches("select, input, button");
   },
 };
-const modules = [ClientSideRowModelModule, LocaleModule];
+const modules = [ClientSideRowModelModule, LocaleModule, CellStyleModule];
 const localeText = { noRowsToShow: "ไม่พบรายการที่ขอเบิก" };
 const getRowId = ({ data }: GetRowIdParams<RequestLineRow>) => String(data.id);
 
