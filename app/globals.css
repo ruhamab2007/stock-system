@@ -249,9 +249,35 @@ body {
   background-color: var(--x-brand-wash);
 }
 
-.catalog-modal .modal-header {
-  background: var(--x-brand-wash);
+/* Every modal header is white (overrides any kit/CoreUI tint). */
+.modal-header,
+.modal-content .modal-header {
+  background: #fff;
 }
+
+/* Material combobox in the add-line modal: the suggestion list overlays the fields below. */
+.material-combo-body {
+  min-height: 21rem;
+}
+
+.material-combo {
+  position: relative;
+}
+
+.material-combo .dropdown-menu {
+  top: 100%;
+  inset-inline: 0;
+  margin-top: 0.25rem;
+  max-height: 14rem;
+  overflow-y: auto;
+  box-shadow: var(--x-shadow-pop);
+}
+
+.material-combo .dropdown-item {
+  white-space: normal;
+  cursor: pointer;
+}
+
 
 .catalog-modal .modal-body,
 .catalog-modal .modal-header,

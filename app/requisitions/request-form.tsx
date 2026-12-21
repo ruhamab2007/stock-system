@@ -4,7 +4,7 @@ import { CModalBody, CModalFooter } from "@coreui/react";
 import { SaveButtonLabel } from "@/app/save-button-label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { readRequestOptions, RequestDraft } from "@/lib/requisitions/read-requests";
 import { FormPopup } from "../material-issuance/form-popup";
 import { PageSpinner } from "../page-spinner";
@@ -37,45 +37,104 @@ function CardSection({ id, title, children }: { id: string; title: string; child
   </section>;
 }
 
-/** Modal that searches the available materials and returns one material with its quantity. */
+function Icon({ name, size = 16, className }: { name: string; size?: number; className?: string }) {
+  return <svg width={size} height={size} fill="currentColor" className={className} aria-hidden="true" focusable="false">
+    <use href={`/red-wyvern-ui-kit/icons/free.svg#cil-${name}`} />
+  </svg>;
+}
+
+/** Modal that searches the available materials (one autocomplete combobox) and returns one material with its quantity. */
 function AddMaterialModal({ materials, taken, onAdd, onClose }: {
   materials: Material[]; taken: Set<number>; onAdd: (material: Material, quantity: string) => void; onClose: () => void;
 }) {
+  const baseId = useId();
+  const listId = `${baseId}-list`;
+  const optionId = (id: number) => `${baseId}-option-${id}`;
+  const quantityRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState<Material | null>(null);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [quantity, setQuantity] = useState("");
-  const term = query.trim().toLocaleLowerCase(thaiCollator);
+  // Once a material is picked the input shows its name, so the list is unfiltered again.
+  const term = selected ? "" : query.trim().toLocaleLowerCase(thaiCollator);
   const available = materials.filter(({ id }) => !taken.has(id));
   const matches = (term ? available.filter(({ id, name }) =>
     String(id).includes(term) || name.toLocaleLowerCase(thaiCollator).includes(term)) : available).slice(0, maxResults);
-  const material = matches.find(({ id }) => String(id) === selected);
-  const overStock = Boolean(material) && validQuantity(quantity) && Number(quantity) > material!.stock;
-  const canAdd = Boolean(material) && validQuantity(quantity) && !overStock;
+  const active = matches[Math.min(activeIndex, matches.length - 1)];
+  const overStock = Boolean(selected) && validQuantity(quantity) && Number(quantity) > selected!.stock;
+  const canAdd = Boolean(selected) && validQuantity(quantity) && !overStock;
+
+  useEffect(() => {
+    if (open && active) document.getElementById(optionId(active.id))?.scrollIntoView({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, active?.id]);
+
+  function choose(material: Material) {
+    setSelected(material);
+    setQuery(material.name);
+    setOpen(false);
+    quantityRef.current?.focus();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!open) { setOpen(true); return; }
+      if (matches.length === 0) return;
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      setActiveIndex((Math.min(activeIndex, matches.length - 1) + step + matches.length) % matches.length);
+    } else if (event.key === "Enter" && open && active) {
+      event.preventDefault();
+      choose(active);
+    } else if (event.key === "Escape" && open) {
+      event.preventDefault();
+      event.stopPropagation(); // close the list only, keep the modal open
+      setOpen(false);
+    }
+  }
 
   return <FormPopup title="เพิ่มรายการวัสดุ" onClose={onClose}>
-    <form onSubmit={(event) => { event.preventDefault(); if (canAdd) onAdd(material!, quantity); }}>
-      <CModalBody className="d-grid gap-3">
-        <div>
-          <label className="form-label" htmlFor="add-material-search">ค้นหาวัสดุ</label>
-          <input id="add-material-search" type="search" className="form-control" autoFocus autoComplete="off"
-            placeholder="ชื่อหรือรหัสวัสดุ" value={query}
-            onChange={(event) => { setQuery(event.target.value); setSelected(""); }} />
+    <form onSubmit={(event) => { event.preventDefault(); if (canAdd) onAdd(selected!, quantity); }}>
+      <CModalBody className="d-grid gap-3 align-content-start material-combo-body">
+        <div className="material-combo" onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}>
+          <label className="form-label" htmlFor={`${baseId}-input`}>วัสดุ</label>
+          <div className="input-group">
+            <span className="input-group-text"><Icon name="search" /></span>
+            <input id={`${baseId}-input`} type="text" className="form-control" autoFocus autoComplete="off"
+              role="combobox" aria-expanded={open} aria-controls={listId} aria-autocomplete="list"
+              aria-activedescendant={open && active ? optionId(active.id) : undefined}
+              placeholder="พิมพ์ชื่อหรือรหัสวัสดุ" value={query}
+              onChange={(event) => { setQuery(event.target.value); setSelected(null); setActiveIndex(0); setOpen(true); }}
+              onClick={() => setOpen(true)} onKeyDown={onKeyDown} />
+          </div>
+          <ul id={listId} role="listbox" aria-label="รายการวัสดุ" className={`dropdown-menu${open ? " show" : ""}`}>
+            {matches.length === 0 && <li role="option" aria-selected="false" aria-disabled="true"
+              className="dropdown-item-text text-body-secondary">ไม่พบวัสดุที่เพิ่มได้</li>}
+            {matches.map((material) => <li key={material.id} id={optionId(material.id)} role="option"
+              aria-selected={selected?.id === material.id}
+              className={`dropdown-item${material.id === active?.id ? " active" : ""}`}
+              onMouseDown={(event) => event.preventDefault()} onClick={() => choose(material)}
+              onMouseMove={() => setActiveIndex(matches.indexOf(material))}>
+              <span className="d-flex align-items-start gap-2">
+                <Icon name="basket" className="flex-shrink-0 mt-1" />
+                <span className="min-w-0">
+                  <span className="d-block">{material.name}</span>
+                  <small className="d-block opacity-75">รหัส {material.id} · คงเหลือ {material.stock} {material.unit ?? ""}</small>
+                </span>
+              </span>
+            </li>)}
+            {available.length > matches.length && !term && <li role="presentation" className="dropdown-item-text form-text">
+              แสดง {maxResults} รายการแรก พิมพ์ค้นหาเพื่อกรอง</li>}
+          </ul>
         </div>
         <div>
-          <label className="form-label" htmlFor="add-material-list">เลือกวัสดุ</label>
-          <select id="add-material-list" className="form-select" size={6} value={selected}
-            onChange={(event) => setSelected(event.target.value)}>
-            {matches.length === 0 && <option disabled value="">ไม่พบวัสดุที่เพิ่มได้</option>}
-            {matches.map(({ id, name, stock, unit }) =>
-              <option key={id} value={id}>{name} · คงเหลือ {stock} {unit ?? ""}</option>)}
-          </select>
-          {available.length > matches.length && !term && <p className="form-text mb-0">แสดง {maxResults} รายการแรก พิมพ์ค้นหาเพื่อกรอง</p>}
-        </div>
-        <div>
-          <label className="form-label" htmlFor="add-material-quantity">จำนวน{material?.unit ? ` (${material.unit})` : ""}</label>
-          <input id="add-material-quantity" type="number" min="0" step="any" className="form-control" value={quantity}
+          <label className="form-label" htmlFor={`${baseId}-quantity`}>จำนวน{selected?.unit ? ` (${selected.unit})` : ""}</label>
+          <input id={`${baseId}-quantity`} ref={quantityRef} type="number" min="0" step="any" className="form-control" value={quantity}
             aria-invalid={overStock || undefined} onChange={(event) => setQuantity(event.target.value)} />
-          {overStock && <p className="form-text text-danger mb-0" role="alert">จำนวนเกินยอดคงเหลือ ({material!.stock})</p>}
+          {overStock && <p className="form-text text-danger mb-0" role="alert">จำนวนเกินยอดคงเหลือ ({selected!.stock})</p>}
         </div>
       </CModalBody>
       <CModalFooter>
