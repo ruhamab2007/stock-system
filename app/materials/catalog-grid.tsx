@@ -206,8 +206,9 @@ export function CatalogGrid({ rows, isCategory, lowStock = false, requestable = 
     : requestable ? requestableColumns : lowStock ? alertColumns : isCategory ? categoryColumns : materialColumns);
   const materialList = requestable || (management === true && !isCategory);
   const compact = materialList || (management && rows.length <= (isCategory ? 20 : 8));
-  return <>
-    <div className={management ? undefined : materialList ? "x-grid mb-0" : "x-grid"}
+  // The pager footer must sit inside the white `.x-grid` card, otherwise it shows the page canvas colour.
+  const content = <>
+    <div className={management || materialList ? undefined : "x-grid"}
       style={compact ? undefined : { height: 470 }}>
       <AgGridReact ref={grid} rowData={rows} columnDefs={columns}
         pagination={materialList} paginationPageSize={pageSize} suppressPaginationPanel
@@ -224,4 +225,5 @@ export function CatalogGrid({ rows, isCategory, lowStock = false, requestable = 
           setPageSize(size);
         }} />}
   </>;
+  return materialList && !management ? <div className="x-grid mb-0">{content}</div> : content;
 }

@@ -10,7 +10,7 @@ import { CatalogGrid } from "./catalog-grid";
 type MaterialsPageProps = PageProps<"/materials">;
 
 function CatalogSearch({ query }: { query: string }) {
-  return <form method="get" action="/materials" className="d-flex flex-wrap align-items-end gap-2">
+  return <form method="get" action="/materials" className="d-flex flex-wrap align-items-end justify-content-end gap-2">
     <div>
       <label className="visually-hidden" htmlFor="catalog-search">ค้นหาด้วยรหัสหรือชื่อ</label>
       <input className="form-control" id="catalog-search" name="q" maxLength={80} defaultValue={query}
@@ -33,7 +33,7 @@ function MaterialSearch({ categories, category, query }: {
   query: string;
 }) {
   return <form action="/materials" method="get" className="card card-body material-search">
-    <div className="d-flex flex-wrap align-items-center gap-2">
+    <div className="d-flex flex-wrap align-items-center justify-content-end gap-2">
       <label htmlFor="material-category">ประเภท</label>
       <select id="material-category" name="category" className="form-select form-select-sm w-auto"
         defaultValue={category ?? ""}>
