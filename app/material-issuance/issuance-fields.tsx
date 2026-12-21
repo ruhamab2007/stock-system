@@ -1,4 +1,5 @@
 import type { readPendingRequisition } from "@/lib/material-issuance/read-requisitions";
+import { materialsLine } from "@/lib/requisitions/material-summary";
 import { MaterialGrid } from "./material-grid";
 
 type Requisition = NonNullable<Awaited<ReturnType<typeof readPendingRequisition>>>;
@@ -18,7 +19,7 @@ export function IssuanceDetails({ requisition, people, issuedDate, formId }: {
     ["วันที่ขอเบิก", date && !Number.isNaN(date.getTime()) ? thaiDate.format(date) : null],
     ["ผู้ขอเบิก", requisition?.requesterName ?? requisition?.requesterId],
     ["หน่วยงาน", requisition?.departmentName ?? requisition?.departmentId],
-    ["เรื่อง", requisition?.subject],
+    ["รายการวัสดุ", requisition && materialsLine(requisition.lines.map((line) => line.materialName))],
     ["หมายเหตุ", requisition?.remarks],
   ];
   return (

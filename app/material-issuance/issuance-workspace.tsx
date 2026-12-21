@@ -13,7 +13,7 @@ type PendingOption = {
   id: number;
   number: string;
   fiscalYear: string;
-  subject: string;
+  materials: string;
 };
 
 type WorkspaceProps = {
@@ -98,8 +98,8 @@ export function IssuanceWorkspace({ pending, initialSelection, initialMissing, i
           id="requisition" name="requisition" defaultValue={activeId ?? ""}
           disabled={!options.length || saving || searching} required>
           <option value="">{options.length ? "เลือกใบขอเบิกที่รอจ่าย" : "ไม่มีใบเบิกรอจ่ายวัสดุ"}</option>
-          {options.map(({ id, number, fiscalYear, subject }) => <option key={id} value={id}>
-            {number}/{fiscalYear}{subject ? ` · ${subject}` : ""}
+          {options.map(({ id, number, fiscalYear, materials }) => <option key={id} value={id}>
+            {number}/{fiscalYear}{materials ? ` · ${materials}` : ""}
           </option>)}
         </select>
         <button className="btn btn-sm btn-outline-primary" type="submit" disabled={!options.length || saving || searching}>

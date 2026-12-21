@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { summarizeMaterials } from "@/lib/requisitions/material-summary";
 import { groups, parseRequestGroup, requestGroupKeys } from "@/lib/requisitions/status";
 import { readStaffPeople } from "@/lib/material-issuance/staff-people";
 import { listRequestHistory } from "@/lib/requisitions/track-requests";
@@ -59,9 +60,10 @@ async function RequestsContent({ searchParams }: Pick<Page, "searchParams">) {
   const rows = listing.rows.map((row) => {
     const href = pageHref(`${path}/${row.id}`, currentHref);
     const person = people.get(row.requester);
+    const { text, more, full } = summarizeMaterials(row.materials);
     return {
       id: row.id, reference: `${row.number}/${row.year}`, href,
-      date: formatRequestDate(row.date), subject: row.subject, department: row.department,
+      date: formatRequestDate(row.date), materials: text, materialsMore: more, materialsFull: full, department: row.department,
       requester: person?.name ?? row.requester, requesterPhotoId: person?.uniStaffId, status: row.status,
     };
   });
@@ -85,13 +87,13 @@ async function RequestsContent({ searchParams }: Pick<Page, "searchParams">) {
         <form className="d-flex flex-wrap align-items-center gap-2 flex-grow-1" action={path} method="get" role="search">
           {group === "done" && <input type="hidden" name="group" value={group} />}
           {pageSize !== defaultPageSize && <input type="hidden" name="size" value={pageSize} />}
-          <label className="visually-hidden" htmlFor="request-search">ค้นหาใบขอเบิกด้วยเลขที่หรือเรื่อง</label>
+          <label className="visually-hidden" htmlFor="request-search">ค้นหาใบขอเบิกด้วยเลขที่หรือชื่อวัสดุ</label>
           <div className="input-group request-search-field">
             <span className="input-group-text bg-body" aria-hidden="true">
               <svg width="16" height="16" fill="currentColor"><use href="/red-wyvern-ui-kit/icons/free.svg#cil-search" /></svg>
             </span>
             <input key={query} className="form-control" id="request-search" name="q" type="search"
-              defaultValue={query} maxLength={150} placeholder="ค้นหาเลขที่ใบขอเบิกหรือเรื่อง" />
+              defaultValue={query} maxLength={150} placeholder="ค้นหาเลขที่ใบขอเบิกหรือชื่อวัสดุ" />
           </div>
           <button type="submit" className="btn btn-outline-secondary">ค้นหา</button>
           {isAdmin ? <RequestFilters activeCount={activeFilterCount}>

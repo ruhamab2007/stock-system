@@ -61,7 +61,6 @@ async function PrintableContent({ searchParams }: Pick<Page, "searchParams">) {
         <dt className="col-4">วันที่ขอเบิก</dt><dd className="col-8">{thaiDate(header.date)}</dd>
         <dt className="col-4">ผู้ขอเบิก</dt><dd className="col-8">{name || "—"}</dd>
         <dt className="col-4">หน่วยงานย่อย</dt><dd className="col-8">{header.department ?? "—"}</dd>
-        <dt className="col-4">เรื่อง</dt><dd className="col-8">{header.subject || "—"}</dd>
         <dt className="col-4">หมายเหตุ</dt><dd className="col-8">{header.remarks || "—"}</dd>
         {!issue && <><dt className="col-4">สถานะ</dt><dd className="col-8">{statusLabels[header.status]}</dd></>}
       </dl>}

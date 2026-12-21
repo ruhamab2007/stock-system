@@ -1,6 +1,7 @@
 import type { RowDataPacket } from "mysql2/promise";
 import { getStockPool } from "../material-issuance/stock-database";
 import type { WarehouseSession } from "../warehouse-account/session";
+import { readRequestMaterialNames } from "./material-names";
 import { groups, openStatuses, type RequestGroup, type RequestStatus } from "./status";
 
 type TrackedRequest = {
@@ -32,9 +33,11 @@ export async function listRequestHistory(session: WarehouseSession, history: Req
     AND EXISTS (SELECT 1 FROM stock_dec d WHERE d.beg_id = b.beg_id AND d.item_id = ?)`;
   const filter = `${base} WHERE ${condition}
      AND (? = '' OR b.beg_no LIKE ? ESCAPE '!' OR b.detail LIKE ? ESCAPE '!'
+       OR EXISTS (SELECT 1 FROM stock_res m JOIN item mi ON mi.item_id = m.item_id
+         WHERE m.beg_id = b.beg_id AND mi.item_name LIKE ? ESCAPE '!')
        OR CONCAT(b.beg_no, '/', b.bg_year) LIKE ? ESCAPE '!'
        OR (CHAR_LENGTH(b.bg_year) = 2 AND CONCAT(b.beg_no, '/25', b.bg_year) LIKE ? ESCAPE '!'))${year ? " AND b.bg_year IN (?, ?)" : ""}${materialFilter}`;
-  const bindings = [...parameters, query, term, term, term, term, ...(year ? [year, year.slice(2)] : []),
+  const bindings = [...parameters, query, term, term, term, term, term, ...(year ? [year, year.slice(2)] : []),
     ...(issuedMaterial === undefined ? [] : [issuedMaterial])];
   const pool = getStockPool();
   const [[counts], [yearRows], [issuedMaterials]] = await Promise.all([
@@ -68,7 +71,8 @@ export async function listRequestHistory(session: WarehouseSession, history: Req
     `SELECT ${columns} ${filter}${statusFilter} ORDER BY b.beg_date DESC, b.beg_id DESC LIMIT ? OFFSET ?`,
     [...bindings, ...statuses, pageSize, (page - 1) * pageSize],
   );
-  return { rows, total, page, totals, years, issuedMaterials };
+  const materials = await readRequestMaterialNames(rows.map(({ id }) => id));
+  return { rows: rows.map((row) => ({ ...row, materials: materials.get(row.id) ?? [] })), total, page, totals, years, issuedMaterials };
 }
 
 export async function readTrackedRequest(id: number, session: WarehouseSession, history: RequestHistoryScope = "visible") {

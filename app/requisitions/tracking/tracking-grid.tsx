@@ -15,7 +15,9 @@ export type TrackingGridRow = {
   reference: string;
   href?: string;
   date: string;
-  subject: string;
+  materials: string;
+  materialsMore: number;
+  materialsFull: string;
   department: string | null;
   requester: string;
   requesterPhotoId?: string;
@@ -32,10 +34,13 @@ function StatusCell({ data }: ICellRendererParams<TrackingGridRow>) {
   );
 }
 
-function SubjectCell({ data }: ICellRendererParams<TrackingGridRow>) {
+function MaterialsCell({ data }: ICellRendererParams<TrackingGridRow>) {
   if (!data) return null;
   return <div className="d-flex flex-column justify-content-center h-100 lh-base">
-    <span className="fw-semibold text-truncate" title={data.subject}>{data.subject || "—"}</span>
+    <div className="d-flex min-w-0 fw-semibold" title={data.materialsFull || undefined}>
+      <span className="text-truncate">{data.materials || "—"}</span>
+      {data.materialsMore > 0 && <span className="flex-shrink-0 text-nowrap">&nbsp;และอีก {data.materialsMore} รายการ</span>}
+    </div>
     <small className="text-body-secondary text-truncate" title={data.department ?? undefined}>
       {data.department || "—"}
     </small>
@@ -69,7 +74,7 @@ function focusCellLink({ event }: SuppressKeyboardEventParams<TrackingGridRow>) 
 
 const baseColumns: ColDef<TrackingGridRow>[] = [
   { field: "reference", headerName: "เลขที่ขอเบิก", minWidth: 125 },
-  { field: "subject", headerName: "เรื่อง / หน่วยงาน", minWidth: 180, flex: 3, cellRenderer: SubjectCell },
+  { field: "materials", headerName: "รายการวัสดุ / หน่วยงาน", minWidth: 180, flex: 3, cellRenderer: MaterialsCell },
 ];
 const requesterColumn: ColDef<TrackingGridRow> = { field: "requester", headerName: "ผู้ขอเบิก", minWidth: 200, flex: 2, cellRenderer: RequesterCell };
 const statusColumn: ColDef<TrackingGridRow> = {

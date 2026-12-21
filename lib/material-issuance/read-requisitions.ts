@@ -1,13 +1,15 @@
 import type { RowDataPacket } from "mysql2/promise";
 import { getStaffPool } from "./staff-database";
 import { getStockPool } from "./stock-database";
+import { materialsLine } from "../requisitions/material-summary";
+import { readRequestMaterialNames } from "../requisitions/material-names";
 import { historyScopeCondition, type HistoryScope } from "./history-scope";
 
 type PendingRequisition = {
   id: number;
   number: string;
   fiscalYear: string;
-  subject: string;
+  materials: string;
   status: "P" | "R";
 };
 
@@ -29,7 +31,7 @@ type RequisitionLine = {
   lots: StockLot[];
 };
 
-type RequisitionDetails = Omit<PendingRequisition, "status"> & {
+type RequisitionDetails = Omit<PendingRequisition, "status" | "materials"> & {
   status: PendingRequisition["status"] | "F";
   requestedAt: string;
   requesterId: string;
@@ -40,9 +42,9 @@ type RequisitionDetails = Omit<PendingRequisition, "status"> & {
   lines: RequisitionLine[];
 };
 
-type PendingRow = RowDataPacket & PendingRequisition;
+type PendingRow = RowDataPacket & Omit<PendingRequisition, "materials">;
 
-type DetailRow = RowDataPacket & Omit<PendingRequisition, "status"> & Pick<RequisitionDetails, "status"> &
+type DetailRow = RowDataPacket & Omit<PendingRequisition, "status" | "materials"> & Pick<RequisitionDetails, "status"> &
   Omit<RequisitionDetails, keyof PendingRequisition | "lines" | "requesterName"> &
   Omit<RequisitionLine, "id" | "status" | "materialId" | "requestedQuantity" | "lots"> & {
     lineId: number | null;
@@ -71,7 +73,7 @@ async function readRequesterName(requesterId: string): Promise<string | null> {
 
 const pendingColumns = `
   b.beg_id AS id, b.beg_no AS number, b.bg_year AS fiscalYear,
-  b.detail AS subject, b.status
+  b.status
 `;
 
 export async function listPendingRequisitions(): Promise<PendingRequisition[]> {
@@ -81,7 +83,8 @@ export async function listPendingRequisitions(): Promise<PendingRequisition[]> {
      WHERE b.status IN ('P', 'R')
      ORDER BY b.beg_id DESC`,
   );
-  return rows;
+  const names = await readRequestMaterialNames(rows.map(({ id }) => id));
+  return rows.map((row) => ({ ...row, materials: materialsLine(names.get(row.id) ?? []) }));
 }
 
 export async function readPendingRequisition(id: number): Promise<RequisitionDetails | null> {
@@ -154,7 +157,6 @@ async function readRequisition(id: number, mode: "pending" | "issued", scope?: H
     id: header.id,
     number: header.number,
     fiscalYear: header.fiscalYear,
-    subject: header.subject,
     status: header.status,
     requestedAt: header.requestedAt,
     requesterId: header.requesterId,
