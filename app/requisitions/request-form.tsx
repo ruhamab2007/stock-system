@@ -4,7 +4,7 @@ import { CModalBody, CModalFooter } from "@coreui/react";
 import { SaveButtonLabel } from "@/app/save-button-label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { readRequestOptions, RequestDraft } from "@/lib/requisitions/read-requests";
 import { FormPopup } from "../material-issuance/form-popup";
 import { PageSpinner } from "../page-spinner";
@@ -13,15 +13,22 @@ import { RequestLinesGrid } from "./request-lines-grid";
 
 type Material = Awaited<ReturnType<typeof readRequestOptions>>["materials"][number];
 type Props = {
-  draft?: RequestDraft; options: { materials: Material[] }; closeHref: string;
-  dateLabel: string; numberLabel: string; numberFinal: boolean;
-};
+  title: string; draft?: RequestDraft; options: { materials: Material[] }; closeHref: string;
+  dateLabel: string; numberLabel: string; };
 type FormRow = { id: number; materialId: number; name: string; unit: string; quantity: string };
 
 const maxLines = 50;
 const maxResults = 100;
 const thaiCollator = "th-TH";
 const validQuantity = (value: string) => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) > 0;
+
+/** Page title row: title on the left, save/cancel actions on the right (the save button submits the form by id). */
+function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
+  return <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 className="warehouse-page-title mb-0">{title}</h1>
+    {actions && <div className="d-flex flex-wrap gap-2">{actions}</div>}
+  </div>;
+}
 
 function CardSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return <section className="card mb-0" aria-labelledby={id}>
@@ -79,8 +86,9 @@ function AddMaterialModal({ materials, taken, onAdd, onClose }: {
   </FormPopup>;
 }
 
-export function RequestForm({ draft, options, closeHref, dateLabel, numberLabel, numberFinal }: Props) {
+export function RequestForm({ title, draft, options, closeHref, dateLabel, numberLabel }: Props) {
   const router = useRouter();
+  const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const [state, dispatch, saving] = useActionState<RequestState | null, FormData>(submitRequisition, null);
   const [problem, setProblem] = useState("");
@@ -142,14 +150,24 @@ export function RequestForm({ draft, options, closeHref, dateLabel, numberLabel,
     router.replace(closeHref);
     router.refresh();
   }, [savedId, closeHref, router]);
-  if (savedId) return <div className="card"><div className="card-body">
-    <p className="alert alert-success" role="status">{state?.message} · เลขที่ใบ {state?.number}</p>
-    <PageSpinner label="กำลังกลับไปรายการใบขอเบิก" />
-  </div></div>;
+  if (savedId) return <>
+    <PageHeader title={title} />
+    <div className="card"><div className="card-body">
+      <p className="alert alert-success" role="status">{state?.message} · เลขที่ใบ {state?.number}</p>
+      <PageSpinner label="กำลังกลับไปรายการใบขอเบิก" />
+    </div></div>
+  </>;
 
   return (
     <>
-    <form ref={formRef} method="post" className="d-grid gap-4" onSubmit={(event) => { event.preventDefault(); review(); }}>
+    <PageHeader title={title} actions={<>
+      <button type="submit" form={formId} className="btn btn-primary" disabled={saving || Boolean(rowToRemove)}>
+        <SaveButtonLabel pending={saving} label={draft ? "บันทึกการเปลี่ยนแปลง" : "บันทึกใบขอเบิก"} />
+      </button>
+      <Link href={closeHref} className={`btn btn-outline-secondary${saving ? " disabled" : ""}`}
+        aria-disabled={saving || undefined} tabIndex={saving ? -1 : undefined}>ยกเลิก</Link>
+    </>} />
+    <form id={formId} ref={formRef} method="post" className="d-grid gap-4" onSubmit={(event) => { event.preventDefault(); review(); }}>
       <fieldset className="d-grid gap-4 m-0 p-0 border-0 min-w-0" disabled={saving}>
         {draft && <>
           <input type="hidden" name="id" value={draft.id} />
@@ -158,29 +176,22 @@ export function RequestForm({ draft, options, closeHref, dateLabel, numberLabel,
         {(state || problem) && <p className="alert alert-warning mb-0" role="alert">{problem || state?.message}</p>}
 
         <CardSection id="request-info-title" title="ข้อมูลใบขอเบิก">
-          <div className="row g-3">
-            <div className="col-sm-6">
-              <label className="form-label" htmlFor="request-date">วันที่ขอเบิก</label>
-              <input className="form-control" id="request-date" value={dateLabel} readOnly />
+          <div className="d-grid gap-3">
+            <div className="d-flex flex-wrap column-gap-5 row-gap-2">
+              <div><span className="text-body-secondary">วันที่ขอเบิก: </span><span className="fw-semibold">{dateLabel}</span></div>
+              <div><span className="text-body-secondary">เลขที่ขอเบิก: </span><span className="fw-semibold">{numberLabel}</span></div>
             </div>
-            <div className="col-sm-6">
-              <label className="form-label" htmlFor="request-number">เลขที่ขอเบิก</label>
-              <input className="form-control" id="request-number" value={numberLabel} readOnly />
-              {!numberFinal && <p className="form-text mb-0">เลขที่คาดการณ์ เลขจริงจะกำหนดเมื่อบันทึก</p>}
+            <div>
+              <label className="form-label" htmlFor="request-subject">เรื่อง</label>
+              <textarea className="form-control" id="request-subject" name="subject" rows={2}
+                defaultValue={draft?.subject} maxLength={150} required placeholder="ระบุเรื่องที่ขอเบิก (ไม่เกิน 150 ตัวอักษร)" />
+            </div>
+            <div>
+              <label className="form-label" htmlFor="request-remarks">หมายเหตุ</label>
+              <textarea className="form-control" id="request-remarks" name="remarks" rows={2}
+                defaultValue={draft?.remarks} maxLength={200} placeholder="หมายเหตุเพิ่มเติม (ไม่เกิน 200 ตัวอักษร)" />
             </div>
           </div>
-        </CardSection>
-
-        <CardSection id="request-subject-title" title="เรื่อง">
-          <label className="visually-hidden" htmlFor="request-subject">เรื่อง</label>
-          <textarea className="form-control" id="request-subject" name="subject" rows={2}
-            defaultValue={draft?.subject} maxLength={150} required placeholder="ระบุเรื่องที่ขอเบิก (ไม่เกิน 150 ตัวอักษร)" />
-        </CardSection>
-
-        <CardSection id="request-remarks-title" title="หมายเหตุ">
-          <label className="visually-hidden" htmlFor="request-remarks">หมายเหตุ</label>
-          <textarea className="form-control" id="request-remarks" name="remarks" rows={2}
-            defaultValue={draft?.remarks} maxLength={200} placeholder="หมายเหตุเพิ่มเติม (ไม่เกิน 200 ตัวอักษร)" />
         </CardSection>
 
         <section className="x-grid request-lines mb-0" aria-labelledby="request-lines-heading">
@@ -211,13 +222,6 @@ export function RequestForm({ draft, options, closeHref, dateLabel, numberLabel,
           }} />}
         </section>
 
-        <div className="d-flex flex-wrap justify-content-end gap-2">
-          <Link href={closeHref} className={`btn btn-outline-secondary${saving ? " disabled" : ""}`}
-            aria-disabled={saving || undefined} tabIndex={saving ? -1 : undefined}>ยกเลิก</Link>
-          <button type="submit" className="btn btn-primary" disabled={saving || Boolean(rowToRemove)}>
-            <SaveButtonLabel pending={saving} label={draft ? "บันทึกการเปลี่ยนแปลง" : "บันทึกใบขอเบิก"} />
-          </button>
-        </div>
       </fieldset>
     </form>
 
