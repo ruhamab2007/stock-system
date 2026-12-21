@@ -97,8 +97,14 @@ async function BalanceContent({ searchParams }: Pick<Page, "searchParams">) {
   </div>;
 }
 
+async function BalanceShell({ searchParams }: Pick<Page, "searchParams">) {
+  // The opening view renders its own title row (title + year filter); the stock view keeps the shell title.
+  const { view } = await searchParams;
+  return <IssuanceShell active="opening" hideTitle={view === "opening"}><BalanceContent searchParams={searchParams} /></IssuanceShell>;
+}
+
 export default function BalancePage({ searchParams }: Page) {
   return <Suspense fallback={<p role="status">กำลังโหลดยอดคงเหลือ…</p>}>
-    <IssuanceShell active="opening"><BalanceContent searchParams={searchParams} /></IssuanceShell>
+    <BalanceShell searchParams={searchParams} />
   </Suspense>;
 }

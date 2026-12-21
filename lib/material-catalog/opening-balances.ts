@@ -4,7 +4,7 @@ import { getStockPool } from "../material-issuance/stock-database";
 export async function listOpeningBalances() {
   const [rows] = await getStockPool().execute<(RowDataPacket & { year: number; amount: string })[]>(
     `SELECT 2500 + CAST(bg_year AS UNSIGNED) AS year, CAST(balance_val AS CHAR) AS amount
-     FROM balance WHERE bg_year REGEXP '^[0-9]{2}$' ORDER BY year`,
+     FROM balance WHERE bg_year REGEXP '^[0-9]{2}$' ORDER BY year DESC`,
   );
   return rows.map(({ year, amount }) => ({ year: Number(year), amount }));
 }

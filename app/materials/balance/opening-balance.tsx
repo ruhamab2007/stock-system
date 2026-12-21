@@ -1,4 +1,5 @@
 import { listOpeningBalances } from "@/lib/material-catalog/opening-balances";
+import { YearTitleRow } from "../year-title-row";
 import { OpeningBalanceList } from "./opening-controls";
 
 const path = "/materials/balance";
@@ -23,7 +24,7 @@ export async function OpeningBalanceContent({ year, edit, currentYear }: {
 
   const editing = entries.filter((entry) => entry.year === editYear);
   const entry = editing.length === 1 ? editing[0] : undefined;
-  const years = Array.from({ length: 100 }, (_, index) => 2500 + index);
+  const years = Array.from({ length: 100 }, (_, index) => 2599 - index);
   const listHref = `${path}?view=opening${selectedYear ? `&year=${selectedYear}` : ""}`;
   const counts = new Map<number, number>();
   for (const row of entries) counts.set(row.year, (counts.get(row.year) ?? 0) + 1);
@@ -31,18 +32,8 @@ export async function OpeningBalanceContent({ year, edit, currentYear }: {
     .map((row) => ({ ...row, duplicate: (counts.get(row.year) ?? 0) > 1 }));
 
   return <div className="d-grid gap-3">
-    <form key={listHref} method="get" action={path} className="card card-body material-search">
-      <input type="hidden" name="view" value="opening" />
-      <div className="d-flex flex-wrap align-items-center justify-content-start gap-2">
-        <label htmlFor="opening-search-year">ปีงบประมาณ</label>
-        <select id="opening-search-year" name="year" className="form-select form-select-sm w-auto"
-          defaultValue={selectedYear ?? currentYear}>
-          <option value="">ทุกปีงบประมาณ</option>
-          {years.map((year) => <option key={year} value={year}>{year}</option>)}
-        </select>
-        <button type="submit" className="btn btn-sm btn-outline-primary">ค้นหา</button>
-      </div>
-    </form>
+    <YearTitleRow title="ยอดยกมา" action={path} hidden={{ view: "opening" }} id="opening-search-year"
+      years={years} selected={selectedYear} allLabel="ทุกปีงบประมาณ" submitLabel="ค้นหา" />
     {editYear && !entry && <p role="alert" className="alert alert-warning mb-0">
       {editing.length ? "พบยอดยกมาซ้ำในปีนี้ กรุณาตรวจสอบข้อมูล" : "ไม่พบยอดยกมาที่ต้องการแก้ไข"}
     </p>}

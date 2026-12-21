@@ -20,13 +20,13 @@ const monthly: ColDef<ReportRow>[] = [
   column("issued", "เบิกวัสดุ (−)"), { ...column("closing", "ยอดวัสดุคงเหลือ"), minWidth: 150 },
 ];
 const modules = [CellStyleModule, ClientSideRowModelModule];
-const defaults = { flex: 1, sortable: false, suppressMovable: true, suppressHeaderMenuButton: true };
+const defaults = { flex: 1, sortable: false, resizable: false, suppressMovable: true, suppressHeaderMenuButton: true };
 const balanceTheme = issuanceGridTheme.withParams({ autoHeightMinBodyHeight: 0 });
 
 export function MovementGrid({ rows }: { rows: ReportRow[] }) {
   return <div>
     <AgGridReact rowData={rows} columnDefs={monthly} modules={modules}
       defaultColDef={defaults} theme={balanceTheme} domLayout="autoHeight"
-      headerHeight={36} rowHeight={38} />
+      headerHeight={46} rowHeight={64} />
   </div>;
 }

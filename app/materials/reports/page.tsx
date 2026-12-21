@@ -3,6 +3,7 @@ import { readMovementSummary } from "@/lib/material-catalog/movement-reports";
 import { readWarehouseAccess } from "@/lib/warehouse-account/access";
 import { currentFiscalYear } from "@/lib/warehouse-account/fiscal-year";
 import { IssuanceShell } from "../../material-issuance/issuance-shell";
+import { YearTitleRow } from "../year-title-row";
 import { MovementGrid } from "./movement-grid";
 
 const path = "/materials/reports";
@@ -30,25 +31,16 @@ async function ReportsContent({ searchParams }: Pick<Page, "searchParams">) {
   const rows = (summary?.months ?? []).map(({ key, ...month }) => ({
     date: `เดือน ${months.format(new Date(`${key}-01T00:00:00+07:00`))}`, ...month,
   }));
-  return <div className="d-grid gap-4">
-    <section className="card"><div className="card-body p-4">
-      <form action={path} method="get" className="d-flex flex-wrap gap-2 align-items-center">
-        <div className="d-flex flex-wrap gap-2 align-items-center">
-          <label htmlFor="report-year">ปีงบประมาณ (พ.ศ.)</label>
-          <select className="form-select w-auto" id="report-year" name="year" key={fiscalYear} defaultValue={fiscalYear}>
-            {reportYears.map((option) => <option key={option} value={option}>{option}</option>)}
-          </select>
-        </div>
-        <button className="btn btn-primary ms-auto" type="submit">แสดงรายงาน</button>
-      </form>
-    </div></section>
+  return <div className="d-grid gap-3">
+    <YearTitleRow title="รายงานวัสดุคงเหลือ" action={path} id="report-year" label="ปีงบประมาณ (พ.ศ.)"
+      years={reportYears} selected={fiscalYear} submitLabel="แสดงรายงาน" />
     {summary ? <section className="x-grid" aria-labelledby="monthly-balance-heading">
-      <div className="x-grid-head material-section-heading justify-content-between">
-        <h2 className="h6 mb-0" id="monthly-balance-heading">รายงานวัสดุคงเหลือรายเดือน</h2>
+      <div className="x-grid-head px-3 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 className="h5 mb-0" id="monthly-balance-heading">รายงานวัสดุคงเหลือรายเดือน</h2>
         <span className="text-body-secondary">ปีงบประมาณ {fiscalYear} · หน่วย บาท</span>
       </div>
       {rows.length ? <MovementGrid rows={rows} /> :
-        <p className="p-4 mb-0" role="status">ไม่พบรายการในปีงบประมาณนี้</p>}
+        <p className="p-4 mb-0 text-center" role="status">ไม่พบรายการในปีงบประมาณนี้</p>}
       {summary.opening === null && <p role="status" className="alert alert-warning mx-3 my-3">
         {summary.duplicateOpening ? "ยอดยกมาซ้ำ จึงคำนวณยอดคงเหลือไม่ได้" : "ยังไม่มียอดยกมา จึงคำนวณยอดคงเหลือไม่ได้"}
       </p>}
@@ -62,6 +54,6 @@ async function ReportsContent({ searchParams }: Pick<Page, "searchParams">) {
 
 export default function ReportsPage({ searchParams }: Page) {
   return <Suspense fallback={<p role="status">กำลังโหลดรายงาน…</p>}>
-    <IssuanceShell active="balanceReport" title="รายงานวัสดุคงเหลือ"><ReportsContent searchParams={searchParams} /></IssuanceShell>
+    <IssuanceShell active="balanceReport" title="รายงานวัสดุคงเหลือ" hideTitle><ReportsContent searchParams={searchParams} /></IssuanceShell>
   </Suspense>;
 }
