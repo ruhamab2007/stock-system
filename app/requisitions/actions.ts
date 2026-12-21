@@ -25,11 +25,10 @@ export async function submitRequisition(_state: RequestState | null, data: FormD
   const id = idText ? positiveId(idText) : undefined;
   const revisionText = value(data, "revision");
   const revision = Number(revisionText);
-  const subject = value(data, "subject");
   const remarks = value(data, "remarks");
   if ((idText && (!id || !/^\d{1,10}$/.test(revisionText) || revision > 4_294_967_295)) ||
-      !subject || [...subject].length > 150 || [...remarks].length > 200) {
-    return { message: "ตรวจสอบเรื่องและหมายเหตุ" };
+      [...remarks].length > 200) {
+    return { message: "ตรวจสอบหมายเหตุ (ไม่เกิน 200 ตัวอักษร)" };
   }
 
   const materialIds = data.getAll("materialId");
@@ -52,7 +51,7 @@ export async function submitRequisition(_state: RequestState | null, data: FormD
   }
 
   try {
-    const result = await saveRequest({ id, revision, subject, remarks, lines }, access.session);
+    const result = await saveRequest({ id, revision, remarks, lines }, access.session);
     switch (result.status) {
       case "saved":
         revalidatePath("/requisitions");

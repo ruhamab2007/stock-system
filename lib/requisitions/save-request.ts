@@ -4,9 +4,12 @@ import type { WarehouseSession } from "../warehouse-account/session";
 import { restrictedDepartments } from "./read-requests";
 import { fiscalYearSuffix } from "./request-number";
 
+/** beg_pasadu.detail is NOT NULL with no default and legacy readers show it, so new requests get this subject. */
+export const defaultSubject = "ขอเบิกวัสดุ";
+
 /** Requester, unit and request date/time are never taken from the client: the server derives them. */
 export type RequestInput = {
-  id?: number; revision?: number; subject: string; remarks: string; lines: { materialId: number; quantity: number }[];
+  id?: number; revision?: number; remarks: string; lines: { materialId: number; quantity: number }[];
 };
 type Result = { status: "saved"; id: number; number: string; year: string } |
   { status: "denied" | "stale" | "reference" | "stock" };
@@ -121,17 +124,17 @@ async function writeRequest(connection: PoolConnection, input: RequestInput, ses
   const number = draft?.number ?? await issueNumber(connection, year);
   let id: number;
   if (draft) {
-    // The request date/time, requester and unit stay as first recorded; only subject and remarks change.
+    // The request date/time, requester and unit stay as first recorded; only the remarks change; the subject (detail) is left untouched.
     id = draft.id;
     await connection.execute(
-      `UPDATE beg_pasadu SET detail=?, remark=?, request_revision=request_revision+1 WHERE beg_id=?`,
-      [input.subject, input.remarks, id],
+      `UPDATE beg_pasadu SET remark=?, request_revision=request_revision+1 WHERE beg_id=?`,
+      [input.remarks, id],
     );
   } else {
     const [header] = await connection.execute<ResultSetHeader>(
       `INSERT INTO beg_pasadu (bg_year,beg_no,beg_date,subdept_id,beg_staff,detail,remark,beg_baht,beg_baht_real,status)
        VALUES (?,?,?,?,?,?,?,0,0,'N')`,
-      [year, number, bangkokNow(), String(subdepartment), session.staffId, input.subject, input.remarks],
+      [year, number, bangkokNow(), String(subdepartment), session.staffId, defaultSubject, input.remarks],
     );
     id = header.insertId;
   }

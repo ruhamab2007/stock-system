@@ -95,7 +95,7 @@ export function RequestForm({ title, draft, options, closeHref, dateLabel, numbe
   const [pendingRemoval, setPendingRemoval] = useState<number | null>(null);
   const [lineFilter, setLineFilter] = useState("");
   const [adding, setAdding] = useState(false);
-  const [confirming, setConfirming] = useState<{ subject: string } | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [rows, setRows] = useState<FormRow[]>(() => (draft?.lines ?? []).map((line, index) => {
     const known = options.materials.find(({ id }) => id === line.materialId);
     return {
@@ -128,10 +128,10 @@ export function RequestForm({ title, draft, options, closeHref, dateLabel, numbe
     if (rows.length === 0) return setProblem("กรุณาเพิ่มวัสดุอย่างน้อย 1 รายการก่อนบันทึกใบขอเบิก");
     if (rows.some(({ quantity }) => !validQuantity(quantity))) return setProblem("กรุณาระบุจำนวนที่มากกว่า 0 ให้ครบทุกรายการ");
     setProblem("");
-    setConfirming({ subject: String(new FormData(form).get("subject") ?? "").trim() });
+    setConfirming(true);
   }
 
-  // Step 2: only after "ยืนยันส่ง" is the form data (subject, remarks, lines) sent to the server action.
+  // Step 2: only after "ยืนยันส่ง" is the form data (remarks, lines) sent to the server action.
   function submit() {
     const form = formRef.current;
     if (!form || saving) return;
@@ -140,7 +140,7 @@ export function RequestForm({ title, draft, options, closeHref, dateLabel, numbe
       data.append("materialId", String(materialId));
       data.append("quantity", quantity);
     }
-    setConfirming(null);
+    setConfirming(false);
     startTransition(() => dispatch(data));
   }
 
@@ -175,35 +175,21 @@ export function RequestForm({ title, draft, options, closeHref, dateLabel, numbe
         </>}
         {(state || problem) && <p className="alert alert-warning mb-0" role="alert">{problem || state?.message}</p>}
 
-        <CardSection id="request-info-title" title="ข้อมูลใบขอเบิก">
-          <div className="d-grid gap-3">
-            <div className="d-flex flex-wrap column-gap-5 row-gap-2">
-              <div><span className="text-body-secondary">วันที่ขอเบิก: </span><span className="fw-semibold">{dateLabel}</span></div>
-              <div><span className="text-body-secondary">เลขที่ขอเบิก: </span><span className="fw-semibold">{numberLabel}</span></div>
-            </div>
-            <div>
-              <label className="form-label" htmlFor="request-subject">เรื่อง</label>
-              <textarea className="form-control" id="request-subject" name="subject" rows={2}
-                defaultValue={draft?.subject} maxLength={150} required placeholder="ระบุเรื่องที่ขอเบิก (ไม่เกิน 150 ตัวอักษร)" />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="request-remarks">หมายเหตุ</label>
-              <textarea className="form-control" id="request-remarks" name="remarks" rows={2}
-                defaultValue={draft?.remarks} maxLength={200} placeholder="หมายเหตุเพิ่มเติม (ไม่เกิน 200 ตัวอักษร)" />
-            </div>
-          </div>
-        </CardSection>
+        <div className="d-flex flex-wrap column-gap-5 row-gap-2">
+          <div><span className="text-body-secondary">วันที่ขอเบิก: </span><span className="fw-semibold">{dateLabel}</span></div>
+          <div><span className="text-body-secondary">เลขที่ขอเบิก: </span><span className="fw-semibold">{numberLabel}</span></div>
+        </div>
 
         <section className="x-grid request-lines mb-0" aria-labelledby="request-lines-heading">
           <div className="x-grid-head">
             <h2 className="h6 mb-0" id="request-lines-heading">รายการที่ขอเบิก</h2>
-            <div className="x-toolbar d-flex flex-wrap align-items-center gap-2">
+            {rows.length > 0 && <div className="x-toolbar d-flex flex-wrap align-items-center gap-2">
               <label htmlFor="line-search" className="visually-hidden">ค้นหารายการที่ขอเบิก</label>
               <input id="line-search" type="search" className="form-control form-control-sm w-auto"
                 placeholder="ค้นหารายการ" value={lineFilter} onChange={(event) => setLineFilter(event.target.value)} />
               <button type="button" className="btn btn-sm btn-outline-primary" disabled={saving || rows.length >= maxLines}
                 onClick={() => setAdding(true)}>เพิ่มรายการวัสดุ</button>
-            </div>
+            </div>}
           </div>
           {rowToRemove && <div className="alert alert-warning d-flex flex-wrap align-items-center gap-2 m-3" role="group" aria-label="ยืนยันการลบรายการ">
             ต้องการลบ “{rowToRemove.name}” ออกจากใบขอเบิกหรือไม่?
@@ -214,28 +200,36 @@ export function RequestForm({ title, draft, options, closeHref, dateLabel, numbe
                 setPendingRemoval(null);
               }}>ยืนยันการลบ</button>
           </div>}
-          {rows.length === 0 ? <p className="mb-0 px-3 py-2 text-body-secondary" role="status">
-            กด “เพิ่มรายการวัสดุ” เพื่อเลือกวัสดุอย่างน้อย 1 รายการก่อนบันทึกใบขอเบิก
-          </p> : <RequestLinesGrid rows={gridRows} controls={{
+          {rows.length === 0 ? <div className="x-grid-empty d-flex flex-column align-items-center gap-2" role="status">
+            <svg width="64" height="64" fill="currentColor" className="opacity-50" aria-hidden="true">
+              <use href="/red-wyvern-ui-kit/icons/free.svg#cil-inbox" />
+            </svg>
+            <p className="mb-0 text-body-secondary">ยังไม่มีรายการวัสดุ</p>
+            <button type="button" className="btn btn-primary" disabled={saving} onClick={() => setAdding(true)}>เพิ่มรายการวัสดุ</button>
+          </div> : <RequestLinesGrid rows={gridRows} controls={{
             change: (id, quantity) => setRows((items) => items.map((item) => item.id === id ? { ...item, quantity } : item)),
             remove: setPendingRemoval,
           }} />}
         </section>
 
+        <CardSection id="request-remarks-title" title="หมายเหตุ">
+          <label className="visually-hidden" htmlFor="request-remarks">หมายเหตุ</label>
+          <textarea className="form-control" id="request-remarks" name="remarks" rows={2}
+            defaultValue={draft?.remarks} maxLength={200} placeholder="หมายเหตุเพิ่มเติม (ไม่เกิน 200 ตัวอักษร)" />
+        </CardSection>
       </fieldset>
     </form>
 
       {adding && <AddMaterialModal materials={options.materials} taken={taken} onAdd={addMaterial} onClose={() => setAdding(false)} />}
-      {confirming && <FormPopup title="ยืนยันการส่งใบขอเบิก" onClose={() => setConfirming(null)}>
+      {confirming && <FormPopup title="ยืนยันการส่งใบขอเบิก" onClose={() => setConfirming(false)}>
         <CModalBody>
           <dl className="row mb-0">
             <dt className="col-sm-4">วันที่ขอเบิก</dt><dd className="col-sm-8">{dateLabel}</dd>
-            <dt className="col-sm-4">เรื่อง</dt><dd className="col-sm-8 text-break">{confirming.subject}</dd>
             <dt className="col-sm-4">จำนวนรายการ</dt><dd className="col-sm-8 mb-0">{rows.length.toLocaleString("th-TH")} รายการ</dd>
           </dl>
         </CModalBody>
         <CModalFooter>
-          <button type="button" className="btn btn-outline-secondary" onClick={() => setConfirming(null)}>ยกเลิก</button>
+          <button type="button" className="btn btn-outline-secondary" onClick={() => setConfirming(false)}>ยกเลิก</button>
           <button type="button" className="btn btn-primary" onClick={submit}>ยืนยันส่ง</button>
         </CModalFooter>
       </FormPopup>}
