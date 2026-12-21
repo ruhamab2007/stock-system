@@ -16,6 +16,19 @@ export function formatRequestDate(value: string | null | undefined) {
   return Number.isNaN(date.getTime()) ? "—" : requestDateFormat.format(date);
 }
 
+const requestTimeFormat = new Intl.DateTimeFormat("th-TH", {
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Bangkok",
+});
+
+/** Full Thai date plus " 14:32 น." when the stored value carries a time (legacy rows are midnight → date only). */
+export function formatRequestDateTime(value: string | null | undefined) {
+  const day = formatRequestDate(value);
+  const clock = value?.slice(11, 19);
+  if (day === "—" || !clock || clock === "00:00:00") return day;
+  const time = new Date(`${value!.slice(0, 10)}T${clock}+07:00`);
+  return Number.isNaN(time.getTime()) ? day : `${day} เวลา ${requestTimeFormat.format(time)} น.`;
+}
+
 export function positiveId(value: string | string[] | undefined) {
   if (typeof value !== "string" || !/^\d{1,10}$/.test(value)) return undefined;
   const id = Number(value);

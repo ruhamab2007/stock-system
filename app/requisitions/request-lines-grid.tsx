@@ -3,44 +3,28 @@
 import { ClientSideRowModelModule, LocaleModule, type ColDef, type GetRowIdParams, type ICellRendererParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { issuanceGridTheme } from "@/lib/material-issuance/grid-theme";
-import type { readRequestOptions } from "@/lib/requisitions/read-requests";
 
 export type RequestLineRow = {
   id: number;
   order: number;
-  material: string;
+  name: string;
   quantity: string;
   unit: string;
-  unavailableName?: string;
   disabled: boolean;
 };
 
 type Controls = {
-  materials: Awaited<ReturnType<typeof readRequestOptions>>["materials"];
-  change: (id: number, field: "material" | "quantity", value: string) => void;
+  change: (id: number, quantity: string) => void;
   remove: (id: number) => void;
 };
 
 type Cell = ICellRendererParams<RequestLineRow, unknown, Controls>;
 
-function MaterialCell({ data, context }: Cell) {
-  if (!data) return null;
-  return <select className="form-select form-select-sm" aria-label={`วัสดุรายการ ${data.order}`}
-    value={data.material} disabled={data.disabled}
-    onChange={(event) => context.change(data.id, "material", event.target.value)}>
-    <option value="">เลือกวัสดุ</option>
-    {context.materials.map(({ id, name, stock, unit }) => <option key={id} value={id}>
-      {name} · คงเหลือ {stock} {unit ?? ""}
-    </option>)}
-    {data.unavailableName && <option value={data.material}>{data.unavailableName} (ไม่พร้อมให้เบิก)</option>}
-  </select>;
-}
-
 function QuantityCell({ data, context }: Cell) {
   if (!data) return null;
   return <input className="form-control form-control-sm" type="number" min="0" step="any"
     aria-label={`จำนวนรายการ ${data.order}`} value={data.quantity} disabled={data.disabled}
-    onChange={(event) => context.change(data.id, "quantity", event.target.value)} />;
+    onChange={(event) => context.change(data.id, event.target.value)} />;
 }
 
 function RemoveCell({ data, context }: Cell) {
@@ -56,8 +40,7 @@ function RemoveCell({ data, context }: Cell) {
 
 const columns: ColDef<RequestLineRow>[] = [
   { field: "order", headerName: "ลำดับ", minWidth: 72, flex: 1 },
-  { colId: "material", headerName: "รายการที่ขอเบิก", minWidth: 200, flex: 6, cellRenderer: MaterialCell,
-    cellClass: "request-line-control", valueGetter: ({ data }) => data },
+  { field: "name", headerName: "รายการที่ขอเบิก", minWidth: 200, flex: 6 },
   { colId: "quantity", headerName: "จำนวน", minWidth: 100, flex: 1.4, cellRenderer: QuantityCell,
     cellClass: "request-line-control", valueGetter: ({ data }) => data },
   { field: "unit", headerName: "หน่วยนับ", minWidth: 88, flex: 1.4 },
@@ -77,7 +60,7 @@ const defaults: ColDef<RequestLineRow> = {
   },
 };
 const modules = [ClientSideRowModelModule, LocaleModule];
-const localeText = { noRowsToShow: "ไม่มีรายการที่ขอเบิก" };
+const localeText = { noRowsToShow: "ไม่พบรายการที่ขอเบิก" };
 const getRowId = ({ data }: GetRowIdParams<RequestLineRow>) => String(data.id);
 
 export function RequestLinesGrid({ rows, controls }: { rows: RequestLineRow[]; controls: Controls }) {

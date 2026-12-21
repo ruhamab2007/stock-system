@@ -25,17 +25,11 @@ export async function submitRequisition(_state: RequestState | null, data: FormD
   const id = idText ? positiveId(idText) : undefined;
   const revisionText = value(data, "revision");
   const revision = Number(revisionText);
-  const requester = value(data, "requester");
-  const subdepartment = positiveId(value(data, "subdepartment"));
-  const date = value(data, "date");
   const subject = value(data, "subject");
   const remarks = value(data, "remarks");
-  const parsedDate = new Date(`${date}T00:00:00Z`);
   if ((idText && (!id || !/^\d{1,10}$/.test(revisionText) || revision > 4_294_967_295)) ||
-      !/^\d{1,15}$/.test(requester) || !subdepartment || !subject || [...subject].length > 150 ||
-      [...remarks].length > 200 || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(date) ||
-      !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
-    return { message: "ตรวจสอบผู้ขอเบิก หน่วยงาน วันที่ เรื่อง และหมายเหตุ" };
+      !subject || [...subject].length > 150 || [...remarks].length > 200) {
+    return { message: "ตรวจสอบเรื่องและหมายเหตุ" };
   }
 
   const materialIds = data.getAll("materialId");
@@ -58,21 +52,18 @@ export async function submitRequisition(_state: RequestState | null, data: FormD
   }
 
   try {
-    const result = await saveRequest({ id, revision, requester, subdepartment, date, subject, remarks, lines }, access.session);
+    const result = await saveRequest({ id, revision, subject, remarks, lines }, access.session);
     switch (result.status) {
       case "saved":
-        // Let the open editor show its result before refreshing a request transferred to another requester.
-        if (!id || requester === access.session.staffId) {
-          revalidatePath("/requisitions");
-          revalidatePath("/requisitions/[id]", "page");
-        }
+        revalidatePath("/requisitions");
+        revalidatePath("/requisitions/[id]", "page");
         return { id: result.id, number: `${result.number}/${result.year}`, message: "บันทึกใบขอเบิกสำเร็จ" };
       case "denied":
         return { message: "ไม่พบใบขอเบิกที่คุณมีสิทธิ์แก้ไข" };
       case "stale":
         return { message: "ใบขอเบิกเปลี่ยนสถานะหรือข้อมูลแล้ว กรุณาเปิดใบใหม่ก่อนแก้ไข" };
       case "reference":
-        return { message: "ผู้ขอเบิกหรือหน่วยงานที่เลือกไม่สามารถใช้ได้ กรุณาตรวจสอบข้อมูลล่าสุด" };
+        return { message: "ไม่พบหน่วยงานย่อยที่เปิดใช้งานสำหรับบัญชีนี้ กรุณาติดต่อผู้ดูแลระบบ" };
       case "stock":
         return { message: "วัสดุที่เลือกไม่พร้อมให้เบิก หรือจำนวนที่ขอเกินยอดคงเหลือ" };
     }

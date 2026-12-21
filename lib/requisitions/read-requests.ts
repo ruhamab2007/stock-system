@@ -7,7 +7,6 @@ export const restrictedDepartments = ["210", "215", "220", "225", "230", "235", 
 export type RequestOption = { id: number; name: string };
 type StaffOption = { id: string; name: string; department: string };
 type MaterialOption = RequestOption & { stock: number; threshold: number | null; unit: string | null };
-type DepartmentOption = RequestOption & { department: string };
 export type DraftSummary = { id: number; number: string; year: string; subject: string };
 export type RequestDraft = DraftSummary & {
   date: string; requester: string; subdepartment: number; remarks: string; revision: number;
@@ -37,18 +36,7 @@ export async function readRequestMaterials(departmentId: string): Promise<Materi
 }
 
 export async function readRequestOptions(session: WarehouseSession) {
-  const stock = getStockPool();
-  const admin = session.role === "admin";
-  const [[subdepartments], people, materials] = await Promise.all([
-    stock.execute<(RowDataPacket & DepartmentOption)[]>(
-      `SELECT subdept_id AS id, subdept_name AS name, dept_id AS department
-       FROM sub_dept WHERE subdept_id > 0 AND status = 'Y' AND (1 = ? OR dept_id = ?)
-       ORDER BY subdept_name, subdept_id`, [Number(admin), session.departmentId],
-    ),
-    readRequestPeople(session),
-    readRequestMaterials(session.departmentId),
-  ]);
-  return { subdepartments, people, materials };
+  return { materials: await readRequestMaterials(session.departmentId) };
 }
 
 export async function readRequestPeople(session: Pick<WarehouseSession, "role" | "departmentId">) {

@@ -3,7 +3,7 @@ import { readRequestDraft } from "@/lib/requisitions/read-requests";
 import { statusLabels } from "@/lib/requisitions/status";
 import { readTrackedRequest, type RequestHistoryScope } from "@/lib/requisitions/track-requests";
 import { readWarehouseAccess } from "@/lib/warehouse-account/access";
-import { formatRequestDate, pageHref } from "./request-links";
+import { formatRequestDateTime, pageHref } from "./request-links";
 import { StatusForm } from "./tracking/status-form";
 
 const loadError = <p role="alert" className="alert alert-danger">เปิดใบขอเบิกไม่สำเร็จ กรุณาลองใหม่</p>;
@@ -29,7 +29,7 @@ export async function RequestDetail({ id, history, listHref }: { id: number; his
     <div className="card-body">
       <h3 className="h6">{header.subject}</h3>
       <dl className="row">
-        <dt className="col-sm-4">วันที่ขอเบิก</dt><dd className="col-sm-8">{formatRequestDate(header.date)}</dd>
+        <dt className="col-sm-4">วันที่ขอเบิก</dt><dd className="col-sm-8">{formatRequestDateTime(header.date)}</dd>
         <dt className="col-sm-4">สถานะ</dt><dd className="col-sm-8">{statusLabels[header.status] || header.status || "—"}</dd>
         <dt className="col-sm-4">หน่วยงานย่อย</dt><dd className="col-sm-8">{header.department || "—"}</dd>
         <dt className="col-sm-4">รหัสผู้ขอเบิก</dt><dd className="col-sm-8">{header.requester || "—"}</dd>
