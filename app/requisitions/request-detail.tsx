@@ -3,12 +3,32 @@ import { readRequestDraft } from "@/lib/requisitions/read-requests";
 import { statusLabels } from "@/lib/requisitions/status";
 import { readTrackedRequest, type RequestHistoryScope } from "@/lib/requisitions/track-requests";
 import { readWarehouseAccess } from "@/lib/warehouse-account/access";
+import { StatusPill } from "../status-pill";
+import "./request-detail.css";
+import { RequestDetailLines } from "./request-detail-lines";
 import { formatRequestDateTime, pageHref } from "./request-links";
 import { StatusForm } from "./tracking/status-form";
 
 const loadError = <p role="alert" className="alert alert-danger">เปิดใบขอเบิกไม่สำเร็จ กรุณาลองใหม่</p>;
+const statusTones = { N: "brand", P: "info", R: "warn", F: "ok", C: "stop" } as const;
+const pageTitle = <h1 className="warehouse-page-title">รายละเอียดใบขอเบิก</h1>;
 
-/** Request details page body: same fields, print links, edit button and admin status form as the former popup. */
+function Icon({ name, className = "" }: { name: string; className?: string }) {
+  return (
+    <svg className={`icon icon-sm ${className}`.trim()} width="16" height="16" fill="currentColor" aria-hidden="true">
+      <use href={`/red-wyvern-ui-kit/icons/free.svg#cil-${name}`} />
+    </svg>
+  );
+}
+
+function MetaItem({ icon, label, value, wide = false }: { icon: string; label: string; value?: string | null; wide?: boolean }) {
+  return <div className={wide ? "request-meta-wide" : undefined}>
+    <dt><Icon name={icon} />{label}</dt>
+    <dd className={value ? undefined : "request-meta-empty"}>{value || "—"}</dd>
+  </div>;
+}
+
+/** Request details page body: summary card, materials grid, print / edit actions and the admin status form. */
 export async function RequestDetail({ id, history, listHref }: { id: number; history: RequestHistoryScope; listHref: string }) {
   const access = await readWarehouseAccess();
   if (access.status !== "allowed") return null;
@@ -19,36 +39,65 @@ export async function RequestDetail({ id, history, listHref }: { id: number; his
       canEdit: detail?.header.status === "N" && Boolean(await readRequestDraft(id, session)),
     }))
     .catch(() => undefined);
-  if (!result) return loadError;
+  if (!result) return <>{pageTitle}{loadError}</>;
   const { detail, canEdit } = result;
-  if (!detail) return <p role="alert" className="alert alert-warning">ไม่พบใบขอเบิกที่คุณมีสิทธิ์ดูในแท็บนี้</p>;
+  if (!detail) return <>{pageTitle}<p role="alert" className="alert alert-warning">ไม่พบใบขอเบิกที่คุณมีสิทธิ์ดูในแท็บนี้</p></>;
   const { header, lines } = detail;
+  const statusLabel = statusLabels[header.status] || header.status || "—";
+  const rows = lines.map((line, index) => ({
+    id: line.id,
+    order: index + 1,
+    name: line.name ?? `วัสดุ #${line.id}`,
+    quantity: line.quantity ?? "",
+    unit: line.unit ?? "",
+  }));
 
-  return <div className="card">
-    <div className="card-header"><h2 className="h5 mb-0">ใบขอเบิก {header.number}/{header.year}</h2></div>
-    <div className="card-body">
-      <h3 className="h6">{header.subject}</h3>
-      <dl className="row">
-        <dt className="col-sm-4">วันที่ขอเบิก</dt><dd className="col-sm-8">{formatRequestDateTime(header.date)}</dd>
-        <dt className="col-sm-4">สถานะ</dt><dd className="col-sm-8">{statusLabels[header.status] || header.status || "—"}</dd>
-        <dt className="col-sm-4">หน่วยงานย่อย</dt><dd className="col-sm-8">{header.department || "—"}</dd>
-        <dt className="col-sm-4">รหัสผู้ขอเบิก</dt><dd className="col-sm-8">{header.requester || "—"}</dd>
-        <dt className="col-sm-4">หมายเหตุ</dt><dd className="col-sm-8">{header.remarks || "—"}</dd>
-      </dl>
-      <h3 className="h6">วัสดุที่ขอ</h3>
-      {lines.length ? <ul>
-        {lines.map((line, index) => <li key={`${line.id}-${index}`}>
-          {line.name ?? `วัสดุ #${line.id}`} · {line.quantity} {line.unit}
-        </li>)}
-      </ul> : <p className="text-body-secondary">ใบนี้ไม่มีรายการวัสดุ</p>}
-      <div className="d-flex flex-wrap justify-content-end gap-2">
-        <Link href={`/requisitions/print?id=${id}`} className="btn btn-outline-primary">พิมพ์ใบขอเบิก</Link>
-        {header.status === "F" && <Link href={`/requisitions/print?id=${id}&kind=issue`} className="btn btn-outline-primary">พิมพ์ใบจ่าย</Link>}
-        <Link href={listHref} className="btn btn-outline-secondary">กลับไปรายการ</Link>
-        {canEdit && <Link href={pageHref(`/requisitions/${id}/edit`, listHref)} className="btn btn-primary">แก้ไข</Link>}
+  return <div className="d-grid gap-4">
+    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <h1 className="warehouse-page-title mb-0">รายละเอียดใบขอเบิก</h1>
+      <div className="d-flex flex-wrap gap-2">
+        <Link href={`/requisitions/print?id=${id}`} className="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+          <Icon name="print" />พิมพ์ใบขอเบิก
+        </Link>
+        {header.status === "F" && <Link href={`/requisitions/print?id=${id}&kind=issue`} className="btn btn-outline-secondary d-inline-flex align-items-center gap-1">
+          <Icon name="print" />พิมพ์ใบจ่าย
+        </Link>}
+        {canEdit && <Link href={pageHref(`/requisitions/${id}/edit`, listHref)} className="btn btn-primary d-inline-flex align-items-center gap-1">
+          <Icon name="pencil" />แก้ไข
+        </Link>}
       </div>
-      {session.role === "admin" && <StatusForm key={id}
-        id={header.id} revision={header.revision} current={header.status} />}
     </div>
+
+    <section className="card mb-0" aria-labelledby="request-general-title">
+      <div className="x-grid-head">
+        <h2 className="h6 mb-0" id="request-general-title">รายละเอียดทั่วไป</h2>
+      </div>
+      <div className="card-body">
+        <div className="d-flex flex-wrap align-items-start justify-content-between gap-3">
+          <div className="min-w-0">
+            <div className="request-doc-no">ใบขอเบิก {header.number}/{header.year}</div>
+            <h3 className="h4 mb-0 request-subject">{header.subject || "—"}</h3>
+          </div>
+          <StatusPill tone={statusTones[header.status] ?? "neutral"} label={statusLabel} />
+        </div>
+        <dl className="request-meta">
+          <MetaItem icon="calendar" label="วันที่ขอเบิก" value={formatRequestDateTime(header.date)} />
+          <MetaItem icon="building" label="หน่วยงานย่อย" value={header.department} />
+          <MetaItem icon="user" label="รหัสผู้ขอเบิก" value={header.requester} />
+          <MetaItem icon="notes" label="หมายเหตุ" value={header.remarks} wide />
+        </dl>
+      </div>
+    </section>
+
+    <section className="x-grid mb-0" aria-labelledby="request-lines-title">
+      <div className="x-grid-head">
+        <h2 className="h6 mb-0" id="request-lines-title">รายการที่ขอเบิก</h2>
+        <div className="x-grid-count">ทั้งหมด <b>{rows.length.toLocaleString("th-TH")}</b> รายการ</div>
+      </div>
+      <RequestDetailLines rows={rows} />
+    </section>
+
+    {session.role === "admin" && <StatusForm key={id} card
+      id={header.id} revision={header.revision} current={header.status} />}
   </div>;
 }

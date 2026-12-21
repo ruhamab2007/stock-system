@@ -1,0 +1,50 @@
+/* Request detail page: summary card (document no., subject, status) + meta grid. Colors come from the kit tokens only. */
+
+.request-doc-no {
+  color: var(--cui-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.request-subject {
+  overflow-wrap: anywhere;
+}
+
+.request-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--x-sp-4) var(--x-sp-6);
+  margin: var(--x-sp-5) 0 0;
+  padding-top: var(--x-sp-5);
+  border-top: 1px solid var(--x-line);
+}
+
+.request-meta > div {
+  min-width: 0;
+}
+
+.request-meta dt {
+  display: flex;
+  align-items: center;
+  gap: var(--x-sp-1);
+  margin-bottom: var(--x-sp-1);
+  color: var(--x-ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.request-meta dd {
+  margin: 0;
+  color: var(--x-ink);
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.request-meta .request-meta-wide {
+  grid-column: 1 / -1;
+}
+
+.request-meta-empty {
+  color: var(--x-ink-soft);
+}

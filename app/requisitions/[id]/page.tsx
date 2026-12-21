@@ -14,7 +14,7 @@ async function RequestDetailContent({ params, searchParams }: PageProps<"/requis
 
 export default function RequestDetailPage(props: PageProps<"/requisitions/[id]">) {
   return <Suspense fallback={<PageSpinner label="กำลังเปิดใบขอเบิก" />}>
-    <IssuanceShell active="requests" title="รายละเอียดใบขอเบิก">
+    <IssuanceShell active="requests" title="รายละเอียดใบขอเบิก" hideTitle>
       <Suspense fallback={<PageSpinner label="กำลังเปิดใบขอเบิก" />}>
         <RequestDetailContent {...props} />
       </Suspense>

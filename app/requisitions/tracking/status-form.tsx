@@ -5,13 +5,14 @@ import { startTransition, useActionState, useState } from "react";
 import { statusLabels, type RequestStatus } from "@/lib/requisitions/status";
 import { updateRequestStatus } from "./actions";
 
-export function StatusForm({ id, revision, current }: { id: number; revision: number; current: RequestStatus }) {
+/** `card` wraps the form in its own titled card (request detail page); without it the form keeps its plain divider look. */
+export function StatusForm({ id, revision, current, card = false }: { id: number; revision: number; current: RequestStatus; card?: boolean }) {
   const [state, action, saving] = useActionState(updateRequestStatus, null);
   const [selection, setSelection] = useState<{ revision: number; status: string }>({ revision, status: current });
   const status = selection.revision === revision ? selection.status : current;
   const canSave = status !== current && !saving;
   if (!state && (current === "C" || current === "F")) return null;
-  return <form method="post" className="border-top pt-3" onSubmit={(event) => {
+  const form = <form method="post" className={card ? undefined : "border-top pt-3"} onSubmit={(event) => {
     event.preventDefault();
     if (!canSave || current === "C" || current === "F") return;
     const data = new FormData(event.currentTarget);
@@ -35,4 +36,11 @@ export function StatusForm({ id, revision, current }: { id: number; revision: nu
       <p className="form-text mb-0" id="status-change-help">เลือกสถานะใหม่ก่อนบันทึก เมื่อยกเลิก ระบบจะนำใบขอเบิกออกจากคิวจ่าย</p>
     </fieldset>}
   </form>;
+  if (!card) return form;
+  return <section className="card" aria-labelledby="status-form-title">
+    <div className="card-body">
+      <h3 className="h6 mb-3" id="status-form-title">จัดการสถานะ</h3>
+      {form}
+    </div>
+  </section>;
 }
