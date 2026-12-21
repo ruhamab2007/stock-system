@@ -63,7 +63,7 @@ async function RequestsContent({ searchParams }: Pick<Page, "searchParams">) {
     const { text, more, full } = summarizeMaterials(row.materials);
     return {
       id: row.id, reference: `${row.number}/${row.year}`, href,
-      date: formatRequestDate(row.date), materials: text, materialsMore: more, materialsFull: full, department: row.department,
+      date: formatRequestDate(row.date), materials: text, materialsMore: more, materialsFull: full,
       requester: person?.name ?? row.requester, requesterPhotoId: person?.uniStaffId, status: row.status,
     };
   });
