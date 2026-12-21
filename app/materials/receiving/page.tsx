@@ -24,7 +24,10 @@ async function ReceivingContent({ searchParams }: Pick<Page, "searchParams">) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format();
 
   return <div className="d-grid gap-3">
-    <div><Link href="/materials/receiving" className="btn btn-sm btn-outline-secondary">กลับไปตรวจสอบรายการ</Link></div>
+    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <p className="text-body-secondary mb-0">บันทึกเอกสารรับวัสดุเข้าคลัง ระบบจะสร้างล็อตสต็อกและปรับยอดคงเหลือให้เมื่อบันทึก</p>
+      <Link href="/materials/receiving" className="btn btn-outline-secondary">กลับไปตรวจสอบรายการ</Link>
+    </div>
     {!options.materials.length || !options.suppliers.length
       ? <p role="status" className="alert alert-info">ต้องมีวัสดุและผู้จำหน่ายที่เปิดใช้งานก่อนบันทึกรับ</p>
       : <ReceivingForm key={requestId} requestId={requestId} today={today}

@@ -41,6 +41,7 @@ export async function saveReceiptCorrection(_state: CorrectionState | null, data
       case "saved":
         revalidatePath("/materials/receiving");
         revalidatePath("/materials/receiving/history");
+        revalidatePath("/materials/receiving/history/[id]", "page");
         return { success: true, message: "บันทึกการแก้ไขสำเร็จ" };
       case "unchanged":
         return { success: false, message: "จำนวนและราคายังเหมือนเดิม" };

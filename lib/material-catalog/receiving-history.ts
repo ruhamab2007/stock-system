@@ -19,18 +19,22 @@ type Correction = {
 
 const receiptColumns = `Id_fromPasadu AS id, bg_year AS year, orderNo AS number,
   ins_date AS date, detail AS details, dept AS department, ins_staff AS staff`;
-const pageSize = 40;
 
-export async function findReceipts(query: string, page: number, year?: string) {
-  const offset = (page - 1) * pageSize;
-  const [rows] = await getStockPool().execute<(RowDataPacket & ReceiptSummary)[]>(
-    `SELECT ${receiptColumns} FROM ins_item
+export async function findReceipts(query: string, requestedPage: number, pageSize: number, year?: string) {
+  const pool = getStockPool();
+  const filter = `FROM ins_item
      WHERE (? IS NULL OR bg_year IN (?, ?))
-       AND (LOCATE(?, orderNo) OR LOCATE(?, COALESCE(detail, '')) OR LOCATE(?, CAST(Id_fromPasadu AS CHAR)))
-     ORDER BY ins_date DESC, Id_fromPasadu DESC LIMIT ? OFFSET ?`,
-    [year ?? null, year ?? null, year?.slice(-2) ?? null, query, query, query, pageSize + 1, offset],
+       AND (LOCATE(?, orderNo) OR LOCATE(?, COALESCE(detail, '')) OR LOCATE(?, CAST(Id_fromPasadu AS CHAR)))`;
+  const bindings = [year ?? null, year ?? null, year?.slice(-2) ?? null, query, query, query];
+  const [[count]] = await pool.execute<(RowDataPacket & { total: number })[]>(`SELECT COUNT(*) AS total ${filter}`, bindings);
+  const total = Number(count.total);
+  const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / pageSize)));
+  const offset = (page - 1) * pageSize;
+  const [rows] = await pool.execute<(RowDataPacket & ReceiptSummary)[]>(
+    `SELECT ${receiptColumns} ${filter} ORDER BY ins_date DESC, Id_fromPasadu DESC LIMIT ? OFFSET ?`,
+    [...bindings, pageSize, offset],
   );
-  return { rows: rows.slice(0, pageSize), hasNext: rows.length > pageSize, offset };
+  return { rows, total, page, offset };
 }
 
 export async function readReceipt(id: number) {
