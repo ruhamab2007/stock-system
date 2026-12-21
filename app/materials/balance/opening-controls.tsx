@@ -4,7 +4,7 @@ import { SaveButtonLabel } from "@/app/save-button-label";
 import { CModalBody, CModalFooter } from "@coreui/react";
 import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useMemo, useRef, useState, useTransition } from "react";
-import { ClientSideRowModelModule, LocaleModule, type ColDef, type ICellRendererParams } from "ag-grid-community";
+import { CellStyleModule, ClientSideRowModelModule, LocaleModule, PaginationModule, type ColDef, type ICellRendererParams } from "ag-grid-community";
 import { AgGridReact } from "ag-grid-react";
 import { issuanceGridTheme } from "@/lib/material-issuance/grid-theme";
 import { saveOpeningBalance } from "./opening-actions";
@@ -103,7 +103,7 @@ const columns: ColDef<OpeningRow>[] = [
       return true;
     } },
 ];
-const modules = [ClientSideRowModelModule, LocaleModule];
+const modules = [ClientSideRowModelModule, LocaleModule, PaginationModule, CellStyleModule];
 const localeText = { noRowsToShow: "ไม่พบข้อมูลยอดยกมา" };
 const defaultColDef = { suppressMovable: true, suppressHeaderMenuButton: true, sortable: false };
 
