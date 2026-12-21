@@ -6,7 +6,7 @@ export const defaultPageSize = 8;
 export const maxPageSize = 100;
 
 const requestDateFormat = new Intl.DateTimeFormat("th-TH", {
-  day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Bangkok",
+  day: "2-digit", month: "long", year: "numeric", timeZone: "Asia/Bangkok",
 });
 
 /** Full Thai date, e.g. "11 ธันวาคม 2569". */

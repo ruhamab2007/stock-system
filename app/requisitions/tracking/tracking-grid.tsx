@@ -7,6 +7,7 @@ import { ClientSideRowModelModule, LocaleModule, RowStyleModule, type ColDef, ty
 import { AgGridReact } from "ag-grid-react";
 import { issuanceGridTheme } from "@/lib/material-issuance/grid-theme";
 import { statusLabels, type RequestStatus } from "@/lib/requisitions/status";
+import { AccountPhoto } from "../../account-photo";
 import { StatusPill } from "../../status-pill";
 
 export type TrackingGridRow = {
@@ -17,6 +18,7 @@ export type TrackingGridRow = {
   subject: string;
   department: string | null;
   requester: string;
+  requesterPhotoId?: string;
   status: RequestStatus;
 };
 
@@ -37,6 +39,13 @@ function SubjectCell({ data }: ICellRendererParams<TrackingGridRow>) {
     <small className="text-body-secondary text-truncate" title={data.department ?? undefined}>
       {data.department || "—"}
     </small>
+  </div>;
+}
+
+function RequesterCell({ data }: ICellRendererParams<TrackingGridRow>) {
+  return data && <div className="d-flex align-items-center gap-2 h-100 min-w-0">
+    <AccountPhoto uniStaffId={data.requesterPhotoId} />
+    <span className="text-truncate" title={data.requester}>{data.requester || "—"}</span>
   </div>;
 }
 
@@ -62,7 +71,7 @@ const baseColumns: ColDef<TrackingGridRow>[] = [
   { field: "reference", headerName: "เลขที่ขอเบิก", minWidth: 125 },
   { field: "subject", headerName: "เรื่อง / หน่วยงาน", minWidth: 180, flex: 3, cellRenderer: SubjectCell },
 ];
-const requesterColumn: ColDef<TrackingGridRow> = { field: "requester", headerName: "ผู้ขอเบิก", minWidth: 115 };
+const requesterColumn: ColDef<TrackingGridRow> = { field: "requester", headerName: "ผู้ขอเบิก", minWidth: 200, flex: 2, cellRenderer: RequesterCell };
 const statusColumn: ColDef<TrackingGridRow> = {
   field: "status", headerName: "สถานะ", minWidth: 155, cellRenderer: StatusCell,
 };

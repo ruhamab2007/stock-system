@@ -16,6 +16,7 @@ const pages = {
   subdepartments: { href: "/materials/partners?view=subdepartments", label: "หน่วยงานย่อย", adminOnly: true },
   opening: { href: "/materials/balance?view=opening", label: "ยอดยกมา", adminOnly: true },
   requests: { href: "/requisitions", label: "ขอเบิกวัสดุ" },
+  requestList: { href: "/requisitions", label: "รายการขอเบิกวัสดุ", adminOnly: true },
   issue: { href: "/material-issuance", label: "จ่ายวัสดุ", adminOnly: true },
   receiving: { href: "/materials/receiving", label: "รับเข้าคลัง", adminOnly: true },
   balanceReport: { href: "/materials/reports", label: "รายงานคงเหลือ", adminOnly: true },
@@ -24,19 +25,22 @@ type ActivePage = keyof typeof pages;
 const menuIcons: Record<ActivePage, string> = {
   materials: "list", categories: "folder",
   companies: "building", subdepartments: "layers", opening: "storage",
-  requests: "task", issue: "transfer", receiving: "truck",
+  requests: "task", requestList: "list-rich", issue: "transfer", receiving: "truck",
   balanceReport: "description",
 };
 
 type MenuGroup = { label?: string; collapsible?: boolean; icon?: string; items: ActivePage[] };
 const adminMenu: MenuGroup[] = [
-  { items: ["requests"] },
+  { items: ["requestList", "requests"] },
   { label: "ข้อมูลพื้นฐาน", collapsible: true, icon: "notes", items: ["materials", "categories", "companies", "subdepartments"] },
   { label: "รับ–จ่ายวัสดุ", collapsible: true, icon: "swap-horizontal", items: ["receiving", "issue"] },
   { items: ["opening"] },
   { items: ["balanceReport"] },
 ];
 const userMenu = ["requests", "materials"] as const;
+/** Admin's own requests (personal scope) live apart from the all-users list that lands at /requisitions. */
+const adminHrefs: Partial<Record<ActivePage, string>> = { requests: "/requisitions?history=personal" };
+const hrefFor = (key: ActivePage, isAdmin: boolean) => (isAdmin && adminHrefs[key]) || pages[key].href;
 
 function crumbTrail(active: ActivePage, title: string | undefined, isAdmin: boolean): Crumb[] {
   // The system has no real home page, so trails start at the menu group / page itself.
@@ -44,12 +48,12 @@ function crumbTrail(active: ActivePage, title: string | undefined, isAdmin: bool
   const trail: Crumb[] = [];
   const group = isAdmin ? adminMenu.find(({ items }) => items.includes(active))?.label : undefined;
   if (group) trail.push({ label: group });
-  if (title && title !== current.label) trail.push({ label: current.label, href: current.href }, { label: title });
+  if (title && title !== current.label) trail.push({ label: current.label, href: hrefFor(active, isAdmin) }, { label: title });
   else trail.push({ label: current.label });
   return trail;
 }
 
-export async function IssuanceShell({ active, children, title, allowMaterialList = false, hideTitle = false }: {
+export async function IssuanceShell({ active: requested, children, title, allowMaterialList = false, hideTitle = false }: {
   active: ActivePage;
   children: ReactNode;
   title?: string;
@@ -58,6 +62,9 @@ export async function IssuanceShell({ active, children, title, allowMaterialList
 }) {
   const access = await readWarehouseAccess();
   if (access.status === "signed-out") redirect("/login");
+  // The all-users list is an admin menu item; other roles share the single "requests" page.
+  const active = requested === "requestList" && !(access.status === "allowed" && access.session.role === "admin")
+    ? "requests" : requested;
   const current: MenuItem = pages[active];
   const adminOnly = current.adminOnly || (active === "materials" && !allowMaterialList);
   if (access.status !== "allowed" || (adminOnly && access.session.role !== "admin")) {
@@ -90,7 +97,7 @@ function ShellContent({ active, session, title, hideTitle, children }: {
   const isAdmin = session.role === "admin";
   const current: MenuItem = pages[active];
   const trail = crumbTrail(active, title, isAdmin);
-  const isHome = active === "requests" && trail.length === 1;
+  const isHome = (active === "requests" || active === "requestList") && trail.length === 1;
   const heading = !hideTitle && <h1 className="warehouse-page-title">{title ?? current.title ?? current.label}</h1>;
   if (!isAdmin) return <div className="x-topnav-shell min-vh-100">
     <WarehouseHeader session={session} navigation={<ul className="header-nav x-topnav-menu" aria-label="เมนูหลัก">
@@ -106,7 +113,7 @@ function ShellContent({ active, session, title, hideTitle, children }: {
   </div>;
   return (
     <WarehouseNavigation
-      brand={<Link className="sidebar-brand x-bar-brand" href={pages.requests.href}>
+      brand={<Link className="sidebar-brand x-bar-brand" href={pages.requestList.href}>
         <Image className="x-bar-brand-mark" src="/red-wyvern-ui-kit/img/logo.svg" alt="" width={36} height={36} />
         <span className="x-bar-brand-name">ระบบคลังวัสดุ</span>
       </Link>}
@@ -117,10 +124,12 @@ function ShellContent({ active, session, title, hideTitle, children }: {
           const links = items.map((key) => (
             <li className="nav-item" key={key}>
               <Link className={key === active ? "nav-link active" : "nav-link"}
-                aria-current={key === active ? "page" : undefined} href={pages[key].href}>
-                <svg className="nav-icon" aria-hidden="true" fill="currentColor">
-                  <use href={`/red-wyvern-ui-kit/icons/free.svg#cil-${menuIcons[key]}`} />
-                </svg>
+                aria-current={key === active ? "page" : undefined} href={hrefFor(key, true)}>
+                {collapsible
+                  ? <span className="nav-icon"><span className="nav-icon-bullet" /></span>
+                  : <svg className="nav-icon" aria-hidden="true" fill="currentColor">
+                    <use href={`/red-wyvern-ui-kit/icons/free.svg#cil-${menuIcons[key]}`} />
+                  </svg>}
                 {key === "materials" ? "วัสดุ" : pages[key].label}
               </Link>
             </li>

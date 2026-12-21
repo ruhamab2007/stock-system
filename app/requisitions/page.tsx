@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { groups, parseRequestGroup, requestGroupKeys } from "@/lib/requisitions/status";
+import { readStaffPeople } from "@/lib/material-issuance/staff-people";
 import { listRequestHistory } from "@/lib/requisitions/track-requests";
 import { readWarehouseAccess } from "@/lib/warehouse-account/access";
 import { IssuanceShell } from "../material-issuance/issuance-shell";
@@ -54,12 +55,14 @@ async function RequestsContent({ searchParams }: Pick<Page, "searchParams">) {
       {years.map((option) => <option key={option} value={option}>พ.ศ. {option}</option>)}
     </select>
   </>;
+  const people = isAdmin ? await readStaffPeople(listing.rows.map((row) => row.requester)) : new Map();
   const rows = listing.rows.map((row) => {
     const href = pageHref(`${path}/${row.id}`, currentHref);
+    const person = people.get(row.requester);
     return {
       id: row.id, reference: `${row.number}/${row.year}`, href,
       date: formatRequestDate(row.date), subject: row.subject, department: row.department,
-      requester: row.requester, status: row.status,
+      requester: person?.name ?? row.requester, requesterPhotoId: person?.uniStaffId, status: row.status,
     };
   });
 
@@ -90,6 +93,7 @@ async function RequestsContent({ searchParams }: Pick<Page, "searchParams">) {
             <input key={query} className="form-control" id="request-search" name="q" type="search"
               defaultValue={query} maxLength={150} placeholder="ค้นหาเลขที่ใบขอเบิกหรือเรื่อง" />
           </div>
+          <button type="submit" className="btn btn-outline-secondary">ค้นหา</button>
           {isAdmin ? <RequestFilters activeCount={activeFilterCount}>
               <div>
                 <label className="form-label mb-1" htmlFor="request-scope">ขอบเขตใบขอเบิก</label>
@@ -110,7 +114,6 @@ async function RequestsContent({ searchParams }: Pick<Page, "searchParams">) {
                 </select>
               </div>
           </RequestFilters> : yearField}
-          <button type="submit" className="btn btn-outline-secondary">ค้นหา</button>
           {(query || year || activeFilterCount > 0) && <Link href={requestHref("visible", group, "", 1, pageSize)} className="btn btn-outline-secondary">ล้างการค้นหา</Link>}
         </form>
         <Link href={pageHref(`${path}/new`, currentHref)} prefetch={false} className="btn btn-primary">+ สร้างใบขอเบิก</Link>
@@ -123,10 +126,16 @@ async function RequestsContent({ searchParams }: Pick<Page, "searchParams">) {
   </div>;
 }
 
+async function RequestsShell({ searchParams }: Pick<Page, "searchParams">) {
+  // Admin menu: "ขอเบิกวัสดุ" = own requests (history=personal), "รายการขอเบิกวัสดุ" = every other scope.
+  const { history } = await searchParams;
+  return <IssuanceShell active={history === "personal" ? "requests" : "requestList"}>
+    <PendingBoundary><RequestsContent searchParams={searchParams} /></PendingBoundary>
+  </IssuanceShell>;
+}
+
 export default function RequisitionPage({ searchParams }: Page) {
   return <Suspense fallback={<PageSpinner label="กำลังโหลดใบขอเบิก" />}>
-    <IssuanceShell active="requests">
-      <PendingBoundary><RequestsContent searchParams={searchParams} /></PendingBoundary>
-    </IssuanceShell>
+    <RequestsShell searchParams={searchParams} />
   </Suspense>;
 }

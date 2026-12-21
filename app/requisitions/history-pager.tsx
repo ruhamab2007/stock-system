@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { GridPager } from "../grid-pager";
 
-export function HistoryPager({ href, page, pageSize, total, maxPageSize }: {
+export function HistoryPager({ href, page, pageSize, total, maxPageSize, ariaLabel = "หน้ารายการใบขอเบิก" }: {
+  ariaLabel?: string;
   href: string;
   page: number;
   pageSize: number;
@@ -19,7 +20,7 @@ export function HistoryPager({ href, page, pageSize, total, maxPageSize }: {
     router.push(url.pathname + url.search, { scroll: false });
   }
 
-  return <GridPager key={pageSize} ariaLabel="หน้ารายการใบขอเบิก" page={page} pageSize={pageSize}
+  return <GridPager key={pageSize} ariaLabel={ariaLabel} page={page} pageSize={pageSize}
     total={total} maxPageSize={maxPageSize} onPage={(number) => navigate(number, pageSize)}
     onPageSize={(size) => navigate(1, size)} />;
 }

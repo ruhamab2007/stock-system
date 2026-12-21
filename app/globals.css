@@ -498,3 +498,121 @@ body {
 .page-spinner {
   min-height: 60vh;
 }
+
+/* Receiving entry form: document card + line rows + sticky save bar */
+.receiving-line {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 2.2fr) minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 1fr) minmax(0, 1fr) 2.5rem;
+  column-gap: var(--x-sp-3);
+  align-items: start;
+  padding: var(--x-sp-3) var(--x-sp-4);
+  border-top: 1px solid var(--x-line);
+}
+
+.receiving-line-head {
+  align-items: center;
+  padding-block: var(--x-sp-2);
+  background-color: var(--x-surface-sunk);
+  color: var(--x-ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.receiving-line-no {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  color: var(--x-ink-soft);
+  font-weight: 600;
+}
+
+.receiving-line-remove {
+  display: grid;
+  place-items: center;
+  height: 38px;
+}
+
+.receiving-line > div > .form-label {
+  display: none;
+}
+
+@media (max-width: 991.98px) {
+  .receiving-line-head {
+    display: none;
+  }
+
+  .receiving-line {
+    grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr) 2.5rem;
+    row-gap: var(--x-sp-2);
+  }
+
+  .receiving-line > div > .form-label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
+  }
+
+  .receiving-line-no {
+    height: auto;
+    padding-top: 2rem;
+  }
+
+  .receiving-line > div:nth-of-type(1) {
+    grid-column: 2 / 4;
+  }
+
+  .receiving-line-remove {
+    grid-column: 4;
+    grid-row: 1;
+    padding-top: 1.5rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .receiving-line {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 2.5rem;
+  }
+
+  .receiving-line > div:not(.receiving-line-remove) {
+    grid-column: 2 / 3;
+  }
+}
+
+.receiving-actions {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--x-sp-2);
+  padding: var(--x-sp-3) var(--x-sp-4);
+  border: 1px solid var(--x-line);
+  border-radius: var(--x-radius);
+  background-color: var(--x-surface);
+  box-shadow: var(--x-shadow-pop);
+}
+
+.page-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--x-sp-2) var(--x-sp-3);
+  margin-bottom: var(--x-sp-4);
+}
+
+.page-title-row .warehouse-page-title {
+  margin-bottom: 0;
+}
+
+/* No separator on the trailing edge of the last column in any grid (the resize handle draws a border-like line). */
+.ag-header-row > .ag-header-cell:last-child .ag-header-cell-resize,
+.ag-header-row > .ag-header-group-cell:last-child .ag-header-cell-resize {
+  display: none;
+}
+
+.ag-cell:last-child,
+.ag-header-cell:last-child {
+  border-inline-end: 0;
+}
